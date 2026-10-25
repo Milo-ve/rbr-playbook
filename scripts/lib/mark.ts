@@ -7,7 +7,8 @@ export const MARKS = {
 
 export type MarkName = keyof typeof MARKS;
 
-const ROW = /^\| \[[ ~x-]\] \| (T\d{3}|[A-Z]+-\d{3}) \|/;
+/** A task row, whether or not a formatter padded the cells with extra spaces. */
+const ROW = /^\|\s*\[[ ~x-]\]\s*\|\s*(T\d{3}|[A-Z]+-\d{3})\s*\|/;
 
 /**
  * Sets the status mark of one task row in `tareas-del-evento.md`.
@@ -25,7 +26,7 @@ export function markTask(
     const m = ROW.exec(line);
     if (!m || m[1] !== id) return line;
     found = true;
-    let out = line.replace(/^\| \[[ ~x-]\]/, `| ${MARKS[mark]}`);
+    let out = line.replace(/^(\|\s*)\[[ ~x-]\]/, `$1${MARKS[mark]}`);
     if (note) {
       const clean = note.replace(/\|/g, "\\|").trim();
       // The Nota column is the last cell: "... | <nota> |".
@@ -49,7 +50,7 @@ export function summarize(markdown: string): Record<MarkName, number> {
     "no-aplica": 0,
   };
   for (const line of markdown.split("\n")) {
-    const m = /^\| (\[[ ~x-]\]) \| T\d{3} \|/.exec(line);
+    const m = /^\|\s*(\[[ ~x-]\])\s*\|\s*T\d{3}\s*\|/.exec(line);
     if (!m) continue;
     const name = (Object.keys(MARKS) as MarkName[]).find(
       (k) => MARKS[k] === m[1],

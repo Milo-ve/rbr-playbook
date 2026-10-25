@@ -10,6 +10,7 @@
     "index": "tsx scripts/build-index.ts",
     "mark": "tsx scripts/mark-task.ts",
     "siguiente": "tsx scripts/siguiente.ts",
+    "mover-fecha": "tsx scripts/mover-fecha.ts",
     "dashboard-data": "tsx scripts/build-dashboard-data.ts",
     "site": "tsx scripts/build-site.ts",
     "skill": "tsx scripts/build-skill.ts",
