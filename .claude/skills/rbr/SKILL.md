@@ -13,7 +13,7 @@ Primero decide el modo con lo que dijo la persona y con `ls eventos/`. Si hay m�
 
 1. Lee [nucleo/preguntas.md](../../../_playbook/pilares/nucleo/preguntas.md) y la lista de países en `_playbook/regiones/`.
 2. Haz en **un solo mensaje** las preguntas N01 a N10. Lo que no sepa queda `por confirmar`.
-3. Si el país no tiene región, copia `_playbook/regiones/_plantilla.md`, llénala solo con lo que la persona sabe y avísale que eso cambia el método y debe revisarlo el equipo central por pull request.
+3. Si el país no tiene región, copia `_playbook/regiones/_plantilla.md`, llénala solo con lo que la persona sabe y avísale que eso cambia el método y debe revisarlo el equipo central antes de darlo por bueno.
 4. Corre `npm run stamp -- --ciudad … --codigo … --fecha … --pais … [--ciudad-nueva] [--modelo …] [--estado …]`.
 5. Guarda cada respuesta en su destino ([tabla de destinos](../../../_playbook/shared/banco-de-preguntas.md)): metas en `EVENTO.md`, staff en `00_alta/output/roles.md`.
 6. Sigue con [finanzas](../../../_playbook/pilares/finanzas/preguntas.md) y [adquisición](../../../_playbook/pilares/adquisicion/preguntas.md), un mensaje por pilar y solo lo que falte. Cifras de costo a `01_presupuesto/private/`; en `respuestas.md` solo `en private/`.

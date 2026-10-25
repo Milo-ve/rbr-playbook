@@ -12,9 +12,11 @@
     "siguiente": "tsx scripts/siguiente.ts",
     "dashboard-data": "tsx scripts/build-dashboard-data.ts",
     "site": "tsx scripts/build-site.ts",
+    "skill": "tsx scripts/build-skill.ts",
     "build:site": "npm run check && npm run site"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "@types/jsdom": "^21.1.7",
     "@types/node": "^22.20.5",
     "jsdom": "^26.1.0",

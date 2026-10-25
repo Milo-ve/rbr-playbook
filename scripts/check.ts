@@ -1,8 +1,8 @@
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { runChecks } from "./lib/check";
+import { projectRoot } from "./lib/root";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = projectRoot(import.meta.url);
 const issues = runChecks(root);
 
 for (const i of issues)

@@ -1,11 +1,11 @@
 import { parseArgs } from "node:util";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { CURRENCIES, MODELS, STATES, stampEvent } from "./lib/stamp";
 import { buildIndex } from "./lib/index-builder";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { projectRoot } from "./lib/root";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = projectRoot(import.meta.url);
 
 const { values } = parseArgs({
   options: {

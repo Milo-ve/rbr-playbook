@@ -15,7 +15,13 @@ export interface Issue {
   message: string;
 }
 
-const SKIP_DIRS = new Set(["node_modules", ".git", "_private", "_archive"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".git",
+  "_private",
+  "_archive",
+  "dist",
+]);
 const MAX_ENTRY_LINES = 60;
 const STAGE_DIR = /^\d{2}_/;
 const REQUIRED_SECTIONS = [

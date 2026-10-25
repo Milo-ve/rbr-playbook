@@ -27,6 +27,10 @@ Dentro de Claude dile quién eres y qué necesitas, por ejemplo: "Soy el MC de S
    `--pais` es un archivo de `_playbook/regiones/`; de él salen la moneda y el idioma. Para otro país, copia `_playbook/regiones/_plantilla.md`.
 3. Se crea `eventos/<fecha>-<ciudad>/` con siete etapas y una lista de tareas con fechas. Empieza por `00_alta` y `01_presupuesto`.
 
+## Compartir la skill
+
+`npm run skill` arma `dist/rbr-skill.zip`: la skill `/rbr` con el método y los comandos dentro, para quien no tiene este repositorio. No incluye eventos, sponsors, montos ni datos de participantes, y la construcción falla si encuentra un correo, un teléfono o un monto. Se instala en Claude Code (carpeta `~/.claude/skills/`) o se sube a Cowork o Claude.ai; las instrucciones van en el `LEEME.md` del paquete. Hay que reconstruirla cada vez que cambie el método.
+
 ## Quién edita qué
 
 | Quién                 | Edita                                                                      | No toca                                |
@@ -50,6 +54,7 @@ Los cambios al método se proponen con una rama y un pull request, no directo en
 | `npm run stamp`                                   | Crea un evento nuevo desde la plantilla                                            |
 | `npm run mark -- --evento ID --estado hecha T001` | Cambia el estado de una tarea                                                      |
 | `npm run siguiente -- --evento ID`                | Lista las respuestas que faltan y las tareas vencidas o próximas por rol           |
+| `npm run skill`                                   | Arma la skill `/rbr` compartible en `dist/rbr-skill.zip`                           |
 | `npm run index`                                   | Reconstruye el índice de eventos                                                   |
 | `npm run check`                                   | Revisa enlaces, contratos de etapa, tamaño de los archivos de entrada y privacidad |
 | `npm run dashboard-data`                          | Genera los datos del tablero visual                                                |

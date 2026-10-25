@@ -34,8 +34,8 @@ export function sanitize(d: DashboardData): SiteData {
   };
 }
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
-const PHONE = /(\+?\d[\s().-]?){10,}/;
+export const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+export const PHONE = /(\+?\d[\s().-]?){10,}/;
 
 /**
  * Things that must never reach a page: emails, phone numbers, money amounts.

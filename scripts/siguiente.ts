@@ -1,11 +1,11 @@
 import { readdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { today } from "./lib/dates";
 import { buildSiguiente, renderSiguiente } from "./lib/siguiente";
+import { projectRoot } from "./lib/root";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = projectRoot(import.meta.url);
 const { values } = parseArgs({
   options: {
     evento: { type: "string" },
