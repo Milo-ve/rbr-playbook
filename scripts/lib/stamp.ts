@@ -9,6 +9,7 @@ import {
 import { join } from "node:path";
 import { isIsoDate, today as todayIso } from "./dates";
 import { buildEventTasks, renderTasksMarkdown } from "./plan";
+import { loadRegion } from "./region";
 import { loadAllTasks } from "./tasks";
 import { parseConditionals } from "./variant";
 
@@ -29,7 +30,10 @@ export interface StampOptions {
   city: string;
   code: string;
   date: string;
-  currency: (typeof CURRENCIES)[number];
+  /** Local currency. Optional when `country` is given: the region sets it. */
+  currency?: (typeof CURRENCIES)[number];
+  /** Country code of a file in `_playbook/regiones/`, e.g. `mx`. */
+  country?: string;
   newCity: boolean;
   model: (typeof MODELS)[number];
   state?: (typeof STATES)[number];
@@ -46,7 +50,13 @@ export interface StampResult {
  * Placeholders that must end up as bare YAML scalars (a date, a boolean, a keyword).
  * The template quotes them so formatters keep `{{x}}` intact; the quotes are dropped here.
  */
-const BARE_KEYS = new Set(["fecha", "ciudad_nueva", "modelo"]);
+const BARE_KEYS = new Set([
+  "fecha",
+  "ciudad_nueva",
+  "modelo",
+  "pais",
+  "idioma",
+]);
 
 function replaceInTree(dir: string, vars: Record<string, string>): void {
   for (const name of readdirSync(dir)) {
@@ -73,8 +83,12 @@ export function stampEvent(o: StampOptions): StampResult {
   if (!isIsoDate(o.date)) throw new Error(`Fecha inválida: ${o.date}`);
   if (!/^[A-Z]{2,4}$/.test(o.code))
     throw new Error(`Código de ciudad inválido: ${o.code}`);
-  if (!(CURRENCIES as readonly string[]).includes(o.currency)) {
-    throw new Error(`Moneda no soportada: ${o.currency}`);
+  const region = o.country ? loadRegion(o.root, o.country) : undefined;
+  const currency = o.currency ?? region?.moneda;
+  if (!currency)
+    throw new Error("Falta la moneda: indica --moneda o un país con --pais");
+  if (!(CURRENCIES as readonly string[]).includes(currency)) {
+    throw new Error(`Moneda no soportada: ${currency}`);
   }
   if (!(MODELS as readonly string[]).includes(o.model))
     throw new Error(`Modelo inválido: ${o.model}`);
@@ -110,7 +124,9 @@ export function stampEvent(o: StampOptions): StampResult {
     fecha: o.date,
     ciudad_nueva: String(o.newCity),
     modelo: o.model,
-    moneda_local: o.currency,
+    moneda_local: currency,
+    pais: region?.pais ?? "",
+    idioma: region?.idioma ?? "",
   });
   if (o.state && o.state !== "tentative") {
     const file = join(dir, "EVENTO.md");

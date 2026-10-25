@@ -9,6 +9,7 @@
     "stamp": "tsx scripts/stamp-event.ts",
     "index": "tsx scripts/build-index.ts",
     "mark": "tsx scripts/mark-task.ts",
+    "siguiente": "tsx scripts/siguiente.ts",
     "dashboard-data": "tsx scripts/build-dashboard-data.ts",
     "site": "tsx scripts/build-site.ts",
     "build:site": "npm run check && npm run site"

@@ -13,6 +13,7 @@ const { values } = parseArgs({
     codigo: { type: "string" },
     fecha: { type: "string" },
     moneda: { type: "string" },
+    pais: { type: "string" },
     modelo: { type: "string", default: "estandar" },
     estado: { type: "string", default: "tentative" },
     "ciudad-nueva": { type: "boolean", default: false },
@@ -25,9 +26,10 @@ if (
   !values.ciudad ||
   !values.codigo ||
   !values.fecha ||
-  !values.moneda
+  !(values.moneda || values.pais)
 ) {
-  console.log(`Uso: npm run stamp -- --ciudad "San Luis Potosí" --codigo SLP --fecha 2026-11-28 --moneda MXN [--ciudad-nueva] [--modelo ${MODELS.join("|")}] [--estado ${STATES.join("|")}]
+  console.log(`Uso: npm run stamp -- --ciudad "San Luis Potosí" --codigo SLP --fecha 2026-11-28 --pais mx [--moneda MXN] [--ciudad-nueva] [--modelo ${MODELS.join("|")}] [--estado ${STATES.join("|")}]
+Países: los archivos de _playbook/regiones/ (mx, …); con --pais la moneda sale de la región.
 Monedas: ${CURRENCIES.join(", ")}`);
   process.exit(values.help ? 0 : 1);
 }
@@ -38,7 +40,8 @@ try {
     city: values.ciudad,
     code: values.codigo,
     date: values.fecha,
-    currency: values.moneda as (typeof CURRENCIES)[number],
+    currency: values.moneda as (typeof CURRENCIES)[number] | undefined,
+    country: values.pais,
     newCity: values["ciudad-nueva"] ?? false,
     model: values.modelo as (typeof MODELS)[number],
     state: values.estado as (typeof STATES)[number],

@@ -17,3 +17,13 @@ export function addDays(iso: string, days: number): string {
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+/** Whole days from `from` to `to` (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  if (!isIsoDate(from)) throw new Error(`Fecha inválida: ${from}`);
+  if (!isIsoDate(to)) throw new Error(`Fecha inválida: ${to}`);
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+      86_400_000,
+  );
+}

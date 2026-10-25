@@ -2,6 +2,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseFrontmatter } from "./frontmatter";
+import { findTable, parseTables } from "./md-table";
+import { parsePreguntas } from "./respuestas";
+import { LANGUAGES, listRegions, parseRegion } from "./region";
+import { CURRENCIES } from "./stamp";
 import { duplicateIds, loadAllTasks } from "./tasks";
 import { parseConditionals } from "./variant";
 
@@ -86,6 +90,72 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/**
+ * The question banks and region files are what the /rbr flow reads, so a broken row
+ * would silently skip a question. Every destination must point at something that exists.
+ */
+function checkBankAndRegions(
+  root: string,
+  add: (level: Issue["level"], file: string, message: string) => void,
+): void {
+  const templateEvento = join(root, "_templates", "evento", "EVENTO.md");
+  const templateText = existsSync(templateEvento)
+    ? readFileSync(templateEvento, "utf8")
+    : "";
+  const fichaKeys = new Set(Object.keys(parseFrontmatter(templateText) ?? {}));
+  const fichaCampos = new Set(
+    (findTable(parseTables(templateText), "Campo", "Valor")?.rows ?? []).map(
+      (r) => r["Campo"],
+    ),
+  );
+
+  const pilares = join(root, "_playbook", "pilares");
+  const seen = new Map<string, string>();
+  if (existsSync(pilares)) {
+    for (const pilar of readdirSync(pilares)) {
+      const file = join(pilares, pilar, "preguntas.md");
+      if (!existsSync(file)) continue;
+      const text = readFileSync(file, "utf8");
+      if (parseFrontmatter(text)?.type !== "preguntas")
+        add("error", file, "falta frontmatter con `type: preguntas`");
+      let preguntas;
+      try {
+        preguntas = parsePreguntas(text, pilar);
+      } catch (e) {
+        add("error", file, (e as Error).message);
+        continue;
+      }
+      for (const q of preguntas) {
+        const dup = seen.get(q.id);
+        if (dup) add("error", file, `ID de pregunta repetido: ${q.id} (también en ${dup})`);
+        seen.set(q.id, pilar);
+        const d = q.destino;
+        if (d.kind === "ficha" && !fichaKeys.has(d.key))
+          add("error", file, `${q.id}: la ficha no tiene la clave "${d.key}"`);
+        if (d.kind === "tabla" && !fichaCampos.has(d.campo))
+          add("error", file, `${q.id}: la ficha no tiene la fila "${d.campo}"`);
+        if (d.kind === "salida" && !STAGES.includes(d.path.split("/")[0] ?? ""))
+          add("error", file, `${q.id}: la ruta "${d.path}" no empieza en una etapa`);
+      }
+    }
+  }
+
+  for (const code of listRegions(root)) {
+    const rel = join("_playbook", "regiones", `${code}.md`);
+    try {
+      const r = parseRegion(readFileSync(join(root, rel), "utf8"), rel);
+      if (r.pais !== code)
+        add("error", join(root, rel), `pais "${r.pais}" no coincide con el nombre del archivo`);
+      if (!(CURRENCIES as readonly string[]).includes(r.moneda))
+        add("error", join(root, rel), `moneda no soportada: ${r.moneda}`);
+      if (!(LANGUAGES as readonly string[]).includes(r.idioma))
+        add("error", join(root, rel), `idioma no soportado: ${r.idioma}`);
+    } catch (e) {
+      add("error", join(root, rel), (e as Error).message);
+    }
+  }
+}
+
 export function runChecks(root: string): Issue[] {
   const issues: Issue[] = [];
   const rel = (f: string) => relative(root, f);
@@ -124,6 +194,10 @@ export function runChecks(root: string): Issue[] {
         if (!existsSync(resolve(dir, p)))
           add("error", file, `entrada inexistente: ${p}`);
       }
+    }
+
+    if (/\/eventos\/[^/]+\/(respuestas|dudas)\.md$/.test(file) && hasMoneyAmount(text)) {
+      add("warn", file, "posible monto de dinero en un archivo versionado; los montos van en private/");
     }
 
     if (/\/(03_sponsors|01_presupuesto)\/output\/[^/]+\.md$/.test(file) && hasMoneyAmount(text)) {
@@ -172,6 +246,8 @@ export function runChecks(root: string): Issue[] {
       }
     }
   }
+
+  checkBankAndRegions(root, add);
 
   // Task tables: parse errors, duplicate ids, variant references.
   const playbook = join(root, "_playbook");
