@@ -8,6 +8,8 @@ estado: tentative
 ciudad_nueva: "{{ciudad_nueva}}"
 modelo: "{{modelo}}"
 moneda_local: "{{moneda_local}}"
+pais: "{{pais}}"
+idioma: "{{idioma}}"
 meta_asistentes:
 meta_sponsors_usd:
 ---
@@ -20,9 +22,13 @@ Ficha del evento. Es la única verdad de fecha, estado y metas; ningún otro arc
 | ------------------ | ------------------------------------------------------ |
 | Estado             | `tentative` · `confirmed` · `done` · `cancelled`       |
 | Meta de asistentes | (vacío = por definir)                                  |
+| Cortesías          | por confirmar                                          |
+| Precio del boleto  | por confirmar                                          |
 | Meta de sponsors   | (vacío = sin meta, típico en community-led)            |
-| Venue              | Ver `04_operaciones/output/proveedores.md`             |
-| Giro de la edición | Lo que la hace distinta. Se define en `02_adquisicion` |
+| Venue              | por confirmar                                          |
+| Horario            | por confirmar                                          |
+| Registro           | por confirmar                                          |
+| Giro de la edición | por confirmar                                          |
 
 ## Notas
 
