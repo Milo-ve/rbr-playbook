@@ -19,11 +19,12 @@ Dentro de Claude dile quién eres y qué necesitas, por ejemplo: "Soy el MC de S
 
 ## Crear una ciudad nueva
 
-1. Contesta [setup/questionnaire.md](setup/questionnaire.md).
-2. Pídele a Claude que cree el evento, o corre:
+1. Abre `claude` y escribe `/rbr`: te entrevista pilar por pilar y crea el evento. Las preguntas viven en [setup/questionnaire.md](setup/questionnaire.md).
+2. Sin Claude, corre:
    ```bash
-   npm run stamp -- --ciudad "Tu Ciudad" --codigo ABC --fecha AAAA-MM-DD --moneda MXN --ciudad-nueva --modelo community-led
+   npm run stamp -- --ciudad "Tu Ciudad" --codigo ABC --fecha AAAA-MM-DD --pais mx --ciudad-nueva --modelo community-led
    ```
+   `--pais` es un archivo de `_playbook/regiones/`; de él salen la moneda y el idioma. Para otro país, copia `_playbook/regiones/_plantilla.md`.
 3. Se crea `eventos/<fecha>-<ciudad>/` con siete etapas y una lista de tareas con fechas. Empieza por `00_alta` y `01_presupuesto`.
 
 ## Quién edita qué
@@ -48,6 +49,7 @@ Los cambios al método se proponen con una rama y un pull request, no directo en
 | ------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `npm run stamp`                                   | Crea un evento nuevo desde la plantilla                                            |
 | `npm run mark -- --evento ID --estado hecha T001` | Cambia el estado de una tarea                                                      |
+| `npm run siguiente -- --evento ID`                | Lista las respuestas que faltan y las tareas vencidas o próximas por rol           |
 | `npm run index`                                   | Reconstruye el índice de eventos                                                   |
 | `npm run check`                                   | Revisa enlaces, contratos de etapa, tamaño de los archivos de entrada y privacidad |
 | `npm run dashboard-data`                          | Genera los datos del tablero visual                                                |

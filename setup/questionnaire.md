@@ -1,54 +1,21 @@
 # Cuestionario: ciudad nueva
 
-Contesta lo que sepas. Lo que no sepas, déjalo en blanco: el sistema lo marca `por confirmar`. Con esto se crea el evento con `npm run stamp`.
+Ya no es una lista aparte. Las preguntas viven en una tabla por pilar y `/rbr` las hace por ti, en el orden correcto y solo las que faltan. Esta página solo dice dónde están.
 
-## Para crear el evento (obligatorio)
+| Pilar        | Preguntas                                                                              |
+| ------------ | -------------------------------------------------------------------------------------- |
+| Núcleo       | [nucleo/preguntas.md](../_playbook/pilares/nucleo/preguntas.md): ciudad, fecha, país, modelo, metas, staff |
+| Finanzas     | [finanzas/preguntas.md](../_playbook/pilares/finanzas/preguntas.md): boleto, cortesías, venue, viáticos      |
+| Adquisición  | [adquisicion/preguntas.md](../_playbook/pilares/adquisicion/preguntas.md): giro, horario, link, venue, perks  |
 
-| Pregunta                                         | Respuesta | Se usa como      |
-| ------------------------------------------------ | --------- | ---------------- |
-| Ciudad (nombre completo)                         |           | `--ciudad`       |
-| Código de ciudad (2-4 letras, ej. SLP, QRO, BOG) |           | `--codigo`       |
-| Fecha del evento (AAAA-MM-DD)                    |           | `--fecha`        |
-| Moneda local: USD, MXN, COP, CLP, ARS, PEN o BRL |           | `--moneda`       |
-| ¿Es la primera edición en la ciudad?             |           | `--ciudad-nueva` |
-| Modelo: `estandar` o `community-led`             |           | `--modelo`       |
-| Estado: `tentative` o `confirmed`                |           | `--estado`       |
+Lo que no sepas, déjalo `por confirmar`: el sistema lo vuelve a preguntar cuando haga falta. Cómo se leen las tablas: [banco de preguntas](../_playbook/shared/banco-de-preguntas.md).
 
-Sin fecha no se pueden generar tareas ni presupuesto.
+## Sin Claude
 
-## Para completar `00_alta`
+Contesta las preguntas `stamp` de núcleo y corre:
 
-| Pregunta                                       | Respuesta |
-| ---------------------------------------------- | --------- |
-| Meta de asistentes                             |           |
-| Meta de sponsors en USD (vacío si no hay meta) |           |
-| MC / host: nombre                              |           |
-| OOS: nombre                                    |           |
-| Voluntarios: nombres                           |           |
+```bash
+npm run stamp -- --ciudad "Tu Ciudad" --codigo ABC --fecha AAAA-MM-DD --pais mx --ciudad-nueva --modelo community-led
+```
 
-## Para `01_presupuesto`
-
-| Pregunta                                                       | Respuesta |
-| -------------------------------------------------------------- | --------- |
-| Precio del boleto                                              |           |
-| Costo del venue (0 si es en especie o gratis)                  |           |
-| ¿Cuántas cortesías se darán?                                   |           |
-| ¿Quién viaja del equipo central y cuántas noches? (0 si nadie) |           |
-
-## Para `02_adquisicion`
-
-| Pregunta                                     | Respuesta |
-| -------------------------------------------- | --------- |
-| Giro de la edición (lo que la hace distinta) |           |
-| Horario                                      |           |
-| Link de registro                             |           |
-| Perks de sponsors confirmados                |           |
-
-## Para `04_operaciones`
-
-| Pregunta                            | Respuesta |
-| ----------------------------------- | --------- |
-| Venue y contacto de la sede         |           |
-| ¿Ya está reservado?                 |           |
-| Catering y snacks: ¿quién y cuándo? |           |
-| ¿Habrá swag? ¿Lo patrocina alguien? |           |
+`--pais` es un archivo de `_playbook/regiones/` y de él salen la moneda y el idioma. Para saber qué falta: `npm run siguiente -- --evento AAAA-MM-DD-ABC`.
