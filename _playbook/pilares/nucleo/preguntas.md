@@ -18,5 +18,5 @@ Lo que hay que saber para dar de alta un evento. En un evento corresponde a `00_
 | N06 | ¿Modelo: `estandar` o `community-led`?                                 | Cambia tareas, presupuesto y semáforos             | sí          | `stamp`                            |
 | N07 | ¿Estado: `tentative` o `confirmed`?                                    | Define si ya se puede anunciar                     | no          | `stamp`                            |
 | N08 | ¿Meta de asistentes?                                                   | Base de tickets, catering y semáforo               | sí          | `ficha:meta_asistentes`            |
-| N09 | ¿Meta de sponsors en USD? (vacío si no hay meta)                       | Se compara con el break even                       | no          | `ficha:meta_sponsors_usd`          |
+| N09 | ¿Meta de sponsors en USD? (vacío si no hay meta)                       | Se compara con el break even                       | no          | `tabla:Meta de sponsors`          |
 | N10 | ¿Quién es el MC, quién el OOS y quiénes los voluntarios? Solo nombres. | Staff completo = MC y OOS; sin eso, 🔴 de staff    | sí          | `salida:00_alta/output/roles.md`   |

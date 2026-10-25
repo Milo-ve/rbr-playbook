@@ -8,6 +8,8 @@ estado: confirmed
 ciudad_nueva: true
 modelo: community-led
 moneda_local: "MXN"
+pais: mx
+idioma: es
 meta_asistentes: 45
 meta_sponsors_usd:
 ---

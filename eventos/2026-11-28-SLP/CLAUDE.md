@@ -20,6 +20,7 @@ Se trabajan en paralelo; el número marca cuándo arranca cada una.
 
 ## Cómo trabajo aquí
 
+0. Antes de preguntar algo, lo busco en [respuestas.md](respuestas.md) y en la ficha. Las dudas que no tienen respuesta en el playbook quedan en [dudas.md](dudas.md).
 1. Abro la `CONTEXT.md` de la etapa. Ahí están sus entradas exactas.
 2. Leo solo lo que esa lista dice.
 3. Escribo el resultado en `output/` de la etapa y lo dejo para que una persona lo revise.
