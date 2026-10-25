@@ -56,6 +56,16 @@ describe("findBundleLeaks", () => {
       "c.md: parece un monto",
     ]);
   });
+  it("allows amounts only in the listed averages file", () => {
+    const files = new Map([
+      ["method/_playbook/pilares/finanzas/promedios.md", "venue 400 USD por edición, escribe a ana@example.com"],
+      ["method/_playbook/otro.md", "venue 400 USD por edición"],
+    ]);
+    expect(findBundleLeaks(files)).toEqual([
+      "method/_playbook/pilares/finanzas/promedios.md: parece un correo",
+      "method/_playbook/otro.md: parece un monto",
+    ]);
+  });
   it("finds none in the real method folders", () => {
     expect(findBundleLeaks(methodFiles())).toEqual([]);
   });

@@ -27,6 +27,8 @@ export interface Siguiente {
   diasAlEvento: number;
   faltanObligatorias: Pregunta[];
   faltanOpcionales: Pregunta[];
+  /** Unanswered questions whose stage has not started yet. */
+  masAdelante: Pregunta[];
   tareas: OpenTask[];
 }
 
@@ -49,6 +51,7 @@ export function buildSiguiente(
   eventId: string,
   today: string,
   role?: string,
+  opts: { todas?: boolean } = {},
 ): Siguiente {
   const dir = join(root, "eventos", eventId);
   if (!existsSync(join(dir, "EVENTO.md")))
@@ -57,7 +60,11 @@ export function buildSiguiente(
   const ctx = loadEventContext(dir);
   const fm = parseFrontmatter(ctx.evento) ?? {};
   const fecha = String(fm.fecha ?? "");
-  const missing = pendientes(loadPreguntas(join(root, "_playbook")), ctx);
+  const daysLeft = fecha ? daysBetween(today, fecha) : 0;
+  const all = pendientes(loadPreguntas(join(root, "_playbook")), ctx);
+  // A question applies once the event is within `desde` days: -35 means from T-35 on.
+  const due = (q: Pregunta) => opts.todas || q.desde === null || -daysLeft >= q.desde;
+  const missing = all.filter(due);
 
   const tareasFile = join(dir, "tareas-del-evento.md");
   const table = existsSync(tareasFile)
@@ -93,9 +100,10 @@ export function buildSiguiente(
     evento: eventId,
     ciudad: String(fm.ciudad ?? ""),
     fecha,
-    diasAlEvento: fecha ? daysBetween(today, fecha) : 0,
+    diasAlEvento: daysLeft,
     faltanObligatorias: missing.filter((q) => q.obligatoria),
     faltanOpcionales: missing.filter((q) => !q.obligatoria),
+    masAdelante: all.filter((q) => !due(q)),
     tareas,
   };
 }
@@ -129,6 +137,14 @@ export function renderSiguiente(
       lines.push(`  ${pilar}`);
       for (const q of qs) lines.push(`    ${q.id}  ${q.texto}`);
     }
+  }
+
+  if (s.masAdelante.length > 0) {
+    const first = s.masAdelante.map((q) => q.desde ?? 0).sort((a, b) => b - a)[0];
+    lines.push(
+      "",
+      `Más adelante: ${s.masAdelante.length} preguntas (la próxima, desde T${first}). Para verlas: npm run siguiente -- --evento ${s.evento} --todas`,
+    );
   }
 
   lines.push("", `Tareas vencidas o con fecha en los próximos ${HORIZON_DAYS} días`);

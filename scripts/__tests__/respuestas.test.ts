@@ -76,9 +76,11 @@ describe("parsePreguntas", () => {
 });
 
 describe("the real question banks", () => {
-  it("load, have unique IDs and cover nucleo, finanzas and adquisicion", () => {
+  it("load, have unique IDs and cover every pilar that has questions", () => {
     const qs = loadPreguntas(join(REAL, "_playbook"));
-    expect(new Set(qs.map((q) => q.pilar))).toEqual(new Set(["nucleo", "finanzas", "adquisicion"]));
+    expect(new Set(qs.map((q) => q.pilar))).toEqual(
+      new Set(["nucleo", "finanzas", "adquisicion", "sponsors", "operaciones", "participantes"]),
+    );
     expect(new Set(qs.map((q) => q.id)).size).toBe(qs.length);
   });
 });
@@ -90,7 +92,7 @@ describe("isAnswered", () => {
     hasFile: (p) => p === "00_alta/output/roles.md",
     ...over,
   });
-  const q = (destino: string): Pregunta => ({ id: "X01", pilar: "x", texto: "", paraQue: "", obligatoria: true, destino: parseDestino(destino) });
+  const q = (destino: string): Pregunta => ({ id: "X01", pilar: "x", texto: "", paraQue: "", obligatoria: true, destino: parseDestino(destino), desde: null });
 
   it("ficha: needs a value", () => {
     expect(isAnswered(q("ficha:meta_asistentes"), ctx())).toBe(true);
@@ -162,13 +164,20 @@ describe("stamp with --pais", () => {
 });
 
 describe("siguiente", () => {
-  it("a new event lists the required questions of every pilar", () => {
+  it("lists the required questions that already apply and keeps later ones aside", () => {
     const r = stampEvent(base());
-    const s = buildSiguiente(root, r.id, "2027-01-01");
+    // T-47: núcleo and finanzas apply; adquisición starts at T-35.
+    const s = buildSiguiente(root, r.id, "2027-02-01");
     const ids = s.faltanObligatorias.map((q) => q.id);
-    expect(ids).toEqual(expect.arrayContaining(["N08", "N10", "F01", "F03", "A01", "A04"]));
+    expect(ids).toEqual(expect.arrayContaining(["N08", "N10", "F01", "F03"]));
     expect(ids).not.toContain("N01");
-    expect(s.diasAlEvento).toBe(daysBetween("2027-01-01", "2027-03-20"));
+    expect(ids).not.toContain("A01");
+    expect(s.masAdelante.map((q) => q.id)).toContain("A01");
+    expect(s.diasAlEvento).toBe(daysBetween("2027-02-01", "2027-03-20"));
+    expect(renderSiguiente(s)).toContain("Más adelante");
+    const all = buildSiguiente(root, r.id, "2027-02-01", undefined, { todas: true });
+    expect(all.faltanObligatorias.map((q) => q.id)).toContain("A01");
+    expect(all.masAdelante).toEqual([]);
   });
 
   it("drops a question once its destination is filled", () => {
@@ -182,7 +191,7 @@ describe("siguiente", () => {
     );
     mkdirSync(join(r.dir, "00_alta", "output"), { recursive: true });
     writeFileSync(join(r.dir, "00_alta", "output", "roles.md"), "| Rol | Persona |\n|---|---|\n| mc | Ana |\n");
-    const ids = buildSiguiente(root, r.id, "2027-01-01").faltanObligatorias.map((q) => q.id);
+    const ids = buildSiguiente(root, r.id, "2027-02-20").faltanObligatorias.map((q) => q.id);
     expect(ids).not.toContain("N08");
     expect(ids).not.toContain("N10");
     expect(ids).not.toContain("A01");

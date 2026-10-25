@@ -10,6 +10,7 @@ const { values } = parseArgs({
   options: {
     evento: { type: "string" },
     rol: { type: "string" },
+    todas: { type: "boolean", default: false },
   },
 });
 
@@ -21,12 +22,14 @@ try {
   const id = values.evento ?? (ids.length === 1 ? ids[0] : undefined);
   if (!id) {
     console.log(
-      `Uso: npm run siguiente -- --evento ID [--rol ops_central]\nEventos: ${ids.join(", ") || "ninguno"}`,
+      `Uso: npm run siguiente -- --evento ID [--rol ops_central] [--todas]\nEventos: ${ids.join(", ") || "ninguno"}`,
     );
     process.exit(1);
   }
   console.log(
-    renderSiguiente(buildSiguiente(root, id, today(), values.rol), {
+    renderSiguiente(buildSiguiente(root, id, today(), values.rol, {
+        todas: values.todas,
+      }), {
       all: Boolean(values.rol),
     }),
   );

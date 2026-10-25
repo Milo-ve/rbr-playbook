@@ -48,6 +48,10 @@ Se arma desde los supuestos por ciudad (tab _P&L assumptions_ del Weekly Sync). 
 
 **Regla de reemplazo:** al rehacer un presupuesto se reemplazan solo las líneas calculadas. Las cotizaciones y montos dados por quien lidera se conservan.
 
+## Promedios y calculadora
+
+Cuando todavía no hay cotizaciones, el break even se estima con los [promedios](promedios.md) y se corre `npm run breakeven` (por ejemplo `-- --asistentes 45 --precio 500 --moneda MXN --tc <tipo de cambio> --venue 0`). Muestra cada cuenta y marca `[promedio]` las líneas que no vienen de un valor dado. El resultado es una estimación: se guarda en `01_presupuesto/private/` y se reemplaza línea por línea cuando llegan las cotizaciones.
+
 ## Tipo de cambio y Stripe
 
 - TC: unidades locales por 1 USD, de la fecha del evento. Una tasa guardada no se sobrescribe. Fuente usada hasta ahora: `fawazahmed0/currency-api` (gratis, sin API key, histórico diario). `por confirmar` si esta ciudad lo usa.
@@ -66,5 +70,5 @@ Alertas: TC provisional, moneda sin TC, líneas por revisar, deals confirmados s
 
 ## Por confirmar
 
-- Valores de Stripe (% e IVA) y de los supuestos por ciudad: están en el tab del Weekly Sync, no en este repo. Hace falta una copia para la ciudad nueva.
+- Valores de Stripe (% e IVA) y supuestos por ciudad: están en el tab del Weekly Sync, no en este repo. [promedios.md](promedios.md) trae el piso de referencia para LatAm; falta pegar los promedios por ciudad.
 - Si el evento es community-led, ver [variante](../../variantes/community-led.md): el presupuesto apunta a break even.

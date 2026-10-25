@@ -18,6 +18,8 @@ export interface Pregunta {
   paraQue: string;
   obligatoria: boolean;
   destino: Destino;
+  /** Days relative to the event from which the question applies (-35 = 35 days before). null = always. */
+  desde: number | null;
 }
 
 /** Context needed to decide whether a question has been answered for one event. */
@@ -64,9 +66,13 @@ export function parsePreguntas(markdown: string, pilar: string): Pregunta[] {
     const obl = r["Obligatoria"] ?? "";
     if (obl !== "sí" && obl !== "no")
       throw new Error(`${pilar} ${id}: Obligatoria debe ser sí o no`);
+    const rawDesde = (r["Desde"] ?? "").trim();
+    if (rawDesde !== "" && !/^[-+]?\d+$/.test(rawDesde))
+      throw new Error(`${pilar} ${id}: Desde debe ser un número de días`);
     try {
       return {
         id,
+        desde: rawDesde === "" ? null : Number(rawDesde),
         pilar,
         texto: r["Pregunta"] ?? "",
         paraQue: r["Para qué"] ?? "",

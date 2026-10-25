@@ -11,11 +11,12 @@ Cada pilar tiene un `preguntas.md` en `_playbook/pilares/<pilar>/`. Es la **úni
 
 | Columna     | Qué es                                                                  |
 | ----------- | ----------------------------------------------------------------------- |
-| ID          | Letra del pilar y número (N núcleo, F finanzas, A adquisición)          |
+| ID          | Letra del pilar y número (N núcleo, F finanzas, A adquisición, S sponsors, O operaciones, P participantes y cierre) |
 | Pregunta    | El texto que se le hace a la persona                                    |
 | Para qué    | Por qué se pregunta. Si la persona duda, se le dice esto                |
 | Obligatoria | `sí` = sin esto no se produce la etapa. `no` = mejora el resultado      |
 | Destino     | Dónde queda la respuesta. Un dato vive en un solo lugar                 |
+| Desde       | Días respecto al evento desde los que aplica (`-35` = desde 35 días antes, `1` = un día después). Vacío = siempre. `npm run siguiente` solo pide lo que ya toca |
 
 ## Destinos
 

@@ -53,6 +53,12 @@ export function portableSkill(source: string): string {
  */
 export const METHOD_AMOUNTS = ["35 USD por persona", "por 1 USD"];
 
+/**
+ * Files whose whole job is to state method averages, so amounts in them are intended.
+ * Emails and phone numbers are still checked. Adding a file here is a decision to share it.
+ */
+export const METHOD_AMOUNT_FILES = ["_playbook/pilares/finanzas/promedios.md"];
+
 /** Emails, phone numbers and money amounts found in the files that would be shared. */
 export function findBundleLeaks(files: Map<string, string>): string[] {
   const leaks: string[] = [];
@@ -61,7 +67,8 @@ export function findBundleLeaks(files: Map<string, string>): string[] {
     for (const ok of METHOD_AMOUNTS) clean = clean.split(ok).join("");
     if (EMAIL.test(clean)) leaks.push(`${path}: parece un correo`);
     if (PHONE.test(clean)) leaks.push(`${path}: parece un teléfono`);
-    if (hasMoneyAmount(clean)) leaks.push(`${path}: parece un monto`);
+    const amountsAllowed = METHOD_AMOUNT_FILES.some((f) => path.endsWith(f));
+    if (!amountsAllowed && hasMoneyAmount(clean)) leaks.push(`${path}: parece un monto`);
   }
   return leaks;
 }
