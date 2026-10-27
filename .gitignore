@@ -6,3 +6,6 @@ dist/
 eventos/*/*/private/
 *.private.md
 private/
+worker/paquete.generated.json
+.dev.vars
+.wrangler/
