@@ -17,18 +17,20 @@ Este archivo solo dice dónde está cada cosa. El contenido vive en las carpetas
 
 ## A dónde voy según la tarea
 
-| Quiero…                     | Voy a                                   |
-| --------------------------- | --------------------------------------- |
-| Soy nuevo, ¿por dónde?      | `EMPIEZA-AQUI.md`                       |
-| Entender el sistema         | `CONTEXT.md`                            |
-| Ver el estado visual            | Tablero (enlace en `CONTEXT.md`)        |
-| Crear una ciudad nueva      | `/rbr` (entrevista y alta)              |
-| No sé qué sigue / tengo una duda | `/rbr`                             |
-| Trabajar en un evento       | `eventos/<id>/CLAUDE.md`                |
-| Saber cómo se hace un pilar | `_playbook/pilares/<pilar>/playbook.md` |
-| Ver reglas, roles o voz     | `_playbook/shared/`                     |
-| Adaptar a un país           | `_playbook/regiones/<país>.md`          |
-| Ver qué se pregunta         | `_playbook/pilares/<pilar>/preguntas.md` |
+| Quiero…                          | Voy a                                    |
+| -------------------------------- | ---------------------------------------- |
+| Soy nuevo, ¿por dónde?           | `EMPIEZA-AQUI.md`                        |
+| Entender el sistema              | `CONTEXT.md`                             |
+| Ver el estado visual             | Tablero (enlace en `CONTEXT.md`)         |
+| Crear una ciudad nueva           | `/rbr` (entrevista y alta)               |
+| No sé qué sigue / tengo una duda | `/rbr`                                   |
+| Trabajar en un evento            | `eventos/<id>/CLAUDE.md`                 |
+| Saber cómo se hace un pilar      | `_playbook/pilares/<pilar>/playbook.md`  |
+| Ver reglas, roles o voz          | `_playbook/shared/`                      |
+| Adaptar a un país                | `_playbook/regiones/<país>.md`           |
+| Ver qué se pregunta              | `_playbook/pilares/<pilar>/preguntas.md` |
+| Conector MCP (plan y estado)     | `PLAN-MCP-RBR.md`                        |
+| Usar el conector MCP (equipo)    | `eventos/2026-11-28-SLP/GUIA-MCP.md`     |
 
 Pilares: núcleo, adquisición, sponsors, operaciones, participantes, finanzas.
 
