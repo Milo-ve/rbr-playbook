@@ -18,6 +18,8 @@
     "mcp:paquete": "tsx scripts/mcp-paquete.ts",
     "mcp": "tsx scripts/mcp-server.ts",
     "mcp:worker": "tsx scripts/mcp-paquete.ts --json worker/paquete.generated.json",
+    "mcp:acceso": "tsx scripts/mcp-acceso.ts",
+    "mcp:e2e": "tsx scripts/e2e-acceso.ts",
     "mcp:local": "npm run mcp:worker && wrangler dev --config wrangler.mcp.jsonc",
     "mcp:desplegar": "npm run check && npm run mcp:worker && wrangler deploy --config wrangler.mcp.jsonc",
     "build:site": "npm run check && npm run site"
