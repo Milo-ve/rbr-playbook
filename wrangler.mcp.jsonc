@@ -1,0 +1,17 @@
+{
+  // Remote MCP connector for RBR: OAuth (GitHub or Google sign-in, invitation code per event)
+  // + the content package bundled in. Deploy with `npm run mcp:desplegar`.
+  // Secrets are set with `wrangler secret put`, never here:
+  //   GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+  //   RBR_ACCESS (people granted by hand), RBR_CODIGOS (invitation codes, see `npm run mcp:acceso`)
+  "name": "rbr-mcp",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "vars": {
+    // Public origin of this Worker; must match the callback URL of the GitHub OAuth App.
+    "PUBLIC_URL": "https://rbr-mcp.milo-22f.workers.dev"
+  },
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "6553b11273bd43d9a2df1982bf185771" }]
+}
