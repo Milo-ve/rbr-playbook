@@ -14,6 +14,8 @@ export interface Env {
   RBR_ACCESS: string;
   /** Secret: {"2026-11-28-SLP": {"codigo": "...", "emitido": "2026-10-26"}}. See scripts/lib/codigos.ts. */
   RBR_CODIGOS?: string;
+  /** Contact address shown on the privacy page; optional. */
+  CONTACTO?: string;
   /** Local testing only: base URLs of fake providers. Ignored unless PUBLIC_URL is localhost. */
   GITHUB_MOCK_URL?: string;
   GOOGLE_MOCK_URL?: string;

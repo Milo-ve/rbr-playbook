@@ -1,5 +1,5 @@
 import OAuthProvider, { AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider";
-import { escapeHtml, messagePage } from "./consent";
+import { inicioPage, messagePage, privacidadPage } from "./consent";
 import type { Env } from "./env";
 import { html, manejarLogin, SCOPE } from "./login";
 import { handleMcp, type Props } from "./mcp";
@@ -25,10 +25,8 @@ const defaultHandler: ExportedHandler<Env> = {
     try {
       const login = await manejarLogin(request, env);
       if (login) return login;
-      if (url.pathname === "/")
-        return html(
-          `<!doctype html><meta charset="utf-8"><title>RBR</title><p>Conector MCP de RBR. Agrega <code>${escapeHtml(url.origin)}/mcp</code> como conector remoto.</p>`,
-        );
+      if (url.pathname === "/") return html(inicioPage(url.origin));
+      if (url.pathname === "/privacidad") return html(privacidadPage(env.CONTACTO));
       return new Response("No encontrado", { status: 404 });
     } catch (error) {
       const shown = authError(error);

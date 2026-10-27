@@ -77,3 +77,36 @@ ${error ? `<p class="err" role="alert">${escapeHtml(error)}</p>` : ""}
 </form>`,
   );
 }
+
+/** What a visitor sees at the Worker's address; Google asks for a public home page to publish the app. */
+export function inicioPage(origin: string): string {
+  return shell(
+    "RBR",
+    `<h1>RBR</h1>
+<p>Conector de Release Before Ready para los equipos de cada evento. Da a tu asistente acceso de solo lectura al método y al estado de tu evento.</p>
+<p>Para usarlo, agrega <code>${escapeHtml(origin)}/mcp</code> como conector remoto. El acceso lo da el equipo central con un código de invitación.</p>
+<p><a href="/privacidad">Política de privacidad</a></p>`,
+  );
+}
+
+/** Written to match what the Worker really stores; change it when the code changes. */
+export function privacidadPage(contacto?: string): string {
+  const como = contacto
+    ? `escribe a <a href="mailto:${escapeHtml(contacto)}">${escapeHtml(contacto)}</a>`
+    : "pídelo al equipo central de RBR";
+  return shell(
+    "Privacidad de RBR",
+    `<h1>Política de privacidad</h1>
+<p>El conector de RBR es una herramienta interna para los equipos de los eventos de Release Before Ready. Esta página explica qué datos tuyos usa.</p>
+<h2>Qué recibe</h2>
+<p>Cuando inicias sesión con Google, recibe tu correo y el identificador de tu cuenta de Google, con los permisos básicos (<code>openid</code>, <code>email</code> y <code>profile</code>). Con GitHub recibe tu nombre de usuario. No guarda tu nombre ni tu foto.</p>
+<h2>Para qué lo usa</h2>
+<p>Solo para saber quién eres y a qué eventos tienes acceso. No se usa para publicidad, no se vende y no se comparte con terceros.</p>
+<h2>Qué guarda</h2>
+<p>Guarda tu correo o usuario junto con los eventos a los que tienes acceso, desde que te das de alta con el código de invitación. También guarda la sesión del conector, cifrada, y contadores temporales de intentos con código. No guarda las credenciales de acceso de Google ni de GitHub. Los datos viven en Cloudflare, que aloja el servicio.</p>
+<h2>Qué puede hacer el conector</h2>
+<p>Solo lee el método y los materiales de tu evento. No envía mensajes, no publica y no cambia archivos.</p>
+<h2>Borrar tus datos</h2>
+<p>Para dejar de usar el conector y borrar tu alta, ${como}.</p>`,
+  );
+}

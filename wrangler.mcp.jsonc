@@ -11,7 +11,9 @@
   "workers_dev": true,
   "vars": {
     // Public origin of this Worker; must match the callback URL of the GitHub OAuth App.
-    "PUBLIC_URL": "https://rbr-mcp.milo-22f.workers.dev"
+    "PUBLIC_URL": "https://rbr-mcp.milo-22f.workers.dev",
+    // Shown on the public privacy page that Google asks for.
+    "CONTACTO": "milo@vravura.com"
   },
   "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "6553b11273bd43d9a2df1982bf185771" }]
 }

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { collectPackage, worktreeSource, type LoadedPackage } from "../../scripts/lib/mcp-package";
 import { identidadGithub, identidadGoogle } from "../../scripts/lib/identidad";
 import { parseAccess, principalFor } from "../access";
-import { consentPage, escapeHtml } from "../consent";
+import { consentPage, escapeHtml, inicioPage, privacidadPage } from "../consent";
 import { GITHUB, authorizeUrl, exchangeCode, s256 } from "../github";
 import { handleMcp } from "../mcp";
 import { getPackage, materialize, type EmbeddedPackage } from "../paquete";
@@ -109,6 +109,20 @@ describe("consent page", () => {
     expect(html).not.toContain("<b>h</b>");
     expect(html).toContain("no está verificado");
     expect(escapeHtml("<&>")).toBe("&#60;&#38;&#62;");
+  });
+});
+
+describe("public pages", () => {
+  it("has a home page that links to the privacy policy, escaping the origin", () => {
+    const html = inicioPage('https://x.example"><script>');
+    expect(html).toContain('href="/privacidad"');
+    expect(html).not.toContain("<script>");
+  });
+  it("says what is stored and escapes the contact address", () => {
+    const html = privacidadPage('a@b.com"><img src=x>');
+    expect(html).not.toContain("<img src=x>");
+    expect(html).toMatch(/No guarda las credenciales/);
+    expect(privacidadPage()).toContain("equipo central");
   });
 });
 
