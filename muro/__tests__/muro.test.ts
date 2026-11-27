@@ -279,7 +279,9 @@ describe("the wall", () => {
       expect(pagina).toContain("San Luis Potosí");
     }
     expect(proyector).toContain("10 ciudades, 5 países.");
-    expect(proyector).toContain('<a class="boton" href="/muro">← Volver al muro</a>');
+    expect(proyector).toContain(
+      '<a class="boton" href="/muro">← Volver al muro</a>',
+    );
   });
 
   it("does not store the IP or any contact field", async () => {
@@ -441,6 +443,69 @@ describe("moderation access", () => {
     expect(
       (await pedir("/admin", { headers: { Cookie: "muro_admin=" } })).status,
     ).toBe(401);
+  });
+  it("lets the admin fix spelling without changing state, date or media", async () => {
+    await enviar({
+      consentimiento: true,
+      texto: "Construi unnsisteka",
+      nombre: "Sebas",
+      ciudad: "Queretaro",
+      veces: "1",
+    });
+    const antes = await unicoAporte();
+    const cookie = await cookieAdmin();
+    await moderar(cookie, antes.id, "aprobar");
+    const editar = (campos: Record<string, string>, c = cookie) =>
+      pedir("/admin/accion", {
+        method: "POST",
+        headers: { Cookie: c, Origin: BASE },
+        body: new URLSearchParams({
+          id: antes.id,
+          accion: "editar",
+          ...campos,
+        }),
+      });
+    const r = await editar({
+      texto: "Construí un sistema",
+      nombre: "Sebas",
+      ciudad: "Querétaro",
+      primera: "",
+      veces: "2",
+      link: "",
+    });
+    expect(r.status).toBe(303);
+    expect(r.headers.get("Location")).toBe(`/admin#a-${antes.id}`);
+    const despues = await unicoAporte();
+    expect(despues).toMatchObject({
+      texto: "Construí un sistema",
+      ciudad: "Querétaro",
+      veces: 2,
+      estado: "aprobado",
+      creado: antes.creado,
+    });
+    expect(await (await pedir("/muro")).text()).toContain(
+      "Construí un sistema",
+    );
+
+    expect((await editar({ texto: "", link: "" })).status).toBe(400);
+    expect((await editar({ texto: "x", link: "ftp://algo" })).status).toBe(400);
+    expect(
+      (await editar({ texto: "hackeado" }, "muro_admin=falsa")).status,
+    ).toBe(403);
+    expect((await unicoAporte()).texto).toBe("Construí un sistema");
+  });
+  it("shows an edit form with the current values, escaped", async () => {
+    await enviar({
+      consentimiento: true,
+      texto: 'dice "hola" <b>',
+      ciudad: "SLP",
+    });
+    const html = await (
+      await pedir("/admin", { headers: { Cookie: await cookieAdmin() } })
+    ).text();
+    expect(html).toContain('<summary class="boton">Editar</summary>');
+    expect(html).toContain("dice &#34;hola&#34; &#60;b&#62;</textarea>");
+    expect(html).toContain('name="ciudad" value="SLP"');
   });
   it("lists the queue for the admin", async () => {
     await enviar({ consentimiento: true, texto: "por revisar aquí" });

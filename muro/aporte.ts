@@ -18,7 +18,12 @@ export const MAX_VECES = 99;
  * no answer. Records saved before the exact number was asked hold "1".."4" or "5+", read as that number.
  */
 export function leerVeces(valor: unknown): number | null {
-  const texto = typeof valor === "number" ? String(valor) : typeof valor === "string" ? valor.trim().replace(/\+$/, "") : "";
+  const texto =
+    typeof valor === "number"
+      ? String(valor)
+      : typeof valor === "string"
+        ? valor.trim().replace(/\+$/, "")
+        : "";
   if (!/^\d{1,3}$/.test(texto)) return null;
   const n = Number(texto);
   return n >= 1 && n <= MAX_VECES ? n : null;
@@ -72,7 +77,10 @@ export interface Aporte {
 }
 
 /** The part of an Aporte that came from the person, before it gets an id and a state. */
-export type Campos = Omit<Aporte, "id" | "creado" | "estado" | "video" | "fotos">;
+export type Campos = Omit<
+  Aporte,
+  "id" | "creado" | "estado" | "video" | "fotos"
+>;
 
 export const ID = /^[0-9a-f]{32}$/;
 export const nuevoId = () => crypto.randomUUID().replace(/-/g, "");
@@ -159,7 +167,10 @@ export function validar(cuerpo: unknown): Validacion {
     !Array.isArray(fotosCrudas) ||
     !fotosCrudas.every((f) => typeof f === "string" && ID.test(f))
   )
-    return { ok: false, error: "Las fotos no se subieron bien. Elígelas otra vez." };
+    return {
+      ok: false,
+      error: "Las fotos no se subieron bien. Elígelas otra vez.",
+    };
   const fotoIds = [...new Set(fotosCrudas as string[])];
   if (fotoIds.length > MAX_FOTOS)
     return { ok: false, error: `Puedes subir hasta ${MAX_FOTOS} fotos.` };
@@ -176,9 +187,42 @@ export function validar(cuerpo: unknown): Validacion {
   if (!campos.texto && !campos.link && !videoId && !fotoIds.length)
     return {
       ok: false,
-      error: "Escribe algo, deja un link, sube una foto o graba un video: con uno basta.",
+      error:
+        "Escribe algo, deja un link, sube una foto o graba un video: con uno basta.",
     };
   return { ok: true, campos, videoId, fotoIds };
+}
+
+/** Fields the admin can correct after an aporte arrives: spelling, a name, a city, a broken link. */
+export type CamposEditables = Pick<
+  Aporte,
+  "texto" | "link" | "nombre" | "ciudad" | "primera" | "veces"
+>;
+
+/**
+ * Applies an admin's correction with the same cleaning the public form gets. Id, date, state,
+ * types, video and photos never change here. Errors are written for the admin.
+ */
+export function editar(
+  a: Aporte,
+  cuerpo: Record<string, unknown>,
+): { ok: true; aporte: Aporte } | { ok: false; error: string } {
+  const link = limpiarLink(cuerpo.link);
+  if ("error" in link) return { ok: false, error: link.error };
+  const campos: CamposEditables = {
+    texto: limpiar(cuerpo.texto, LIMITES.texto, true),
+    link: link.link,
+    nombre: limpiar(cuerpo.nombre, LIMITES.nombre),
+    ciudad: limpiar(cuerpo.ciudad, LIMITES.ciudad),
+    primera: limpiar(cuerpo.primera, LIMITES.primera),
+    veces: leerVeces(cuerpo.veces),
+  };
+  if (!campos.texto && !campos.link && !a.video && !a.fotos.length)
+    return {
+      ok: false,
+      error: "El aporte se quedaría vacío: deja el texto o un link.",
+    };
+  return { ok: true, aporte: { ...a, ...campos } };
 }
 
 /** A stored record that does not parse is skipped, never half-shown. */
@@ -214,7 +258,9 @@ export function leerAporte(texto: string | null): Aporte | null {
       veces: leerVeces(a.veces),
       ...(typeof a.video === "string" ? { video: a.video } : {}),
       fotos: Array.isArray(a.fotos)
-        ? a.fotos.filter((f): f is string => typeof f === "string" && ID.test(f)).slice(0, MAX_FOTOS)
+        ? a.fotos
+            .filter((f): f is string => typeof f === "string" && ID.test(f))
+            .slice(0, MAX_FOTOS)
         : [],
     };
   } catch {

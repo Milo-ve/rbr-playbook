@@ -1,4 +1,5 @@
 import {
+  editar,
   ID,
   LIMITES,
   nuevoId,
@@ -72,7 +73,10 @@ const mismoOrigen = (request: Request) => {
 const MAX_JSON = 20_000;
 
 /** Bound the actual bytes, even if a client sends a false Content-Length. */
-async function leerArchivo(request: Request, largo: number): Promise<Blob | null> {
+async function leerArchivo(
+  request: Request,
+  largo: number,
+): Promise<Blob | null> {
   const reader = request.body!.getReader();
   const partes: ArrayBuffer[] = [];
   let total = 0;
@@ -80,7 +84,10 @@ async function leerArchivo(request: Request, largo: number): Promise<Blob | null
     const { done, value } = await reader.read();
     if (done) break;
     total += value.byteLength;
-    if (total > largo) { await reader.cancel(); return null; }
+    if (total > largo) {
+      await reader.cancel();
+      return null;
+    }
     partes.push(new Uint8Array(value).buffer);
   }
   return total === largo ? new Blob(partes) : null;
@@ -118,27 +125,63 @@ async function recibirVideo(request: Request, env: Env): Promise<Response> {
   if (!request.body)
     return json({ error: "No llegó el video. Intenta otra vez." }, 400);
   const cuerpo = await leerArchivo(request, largo);
-  if (!cuerpo) return json({ error: "El tamaño del video no coincide. Intenta otra vez." }, 400);
+  if (!cuerpo)
+    return json(
+      { error: "El tamaño del video no coincide. Intenta otra vez." },
+      400,
+    );
   const id = nuevoId();
   if (!(await guardarArchivo(env, claveVideo(id), cuerpo, tipo)))
-    return json({ error: "El muro ya no recibe videos ni fotos por ahora. Puedes enviar tu texto o tu link." }, 507);
+    return json(
+      {
+        error:
+          "El muro ya no recibe videos ni fotos por ahora. Puedes enviar tu texto o tu link.",
+      },
+      507,
+    );
   return json({ videoId: id }, 201);
 }
 
 async function recibirFoto(request: Request, env: Env): Promise<Response> {
   if (await excedeLimite(env.MURO_KV, "foto", ipDe(request)))
-    return json({ error: "Llegaron muchas fotos desde tu conexión. Espera un rato e intenta de nuevo." }, 429);
+    return json(
+      {
+        error:
+          "Llegaron muchas fotos desde tu conexión. Espera un rato e intenta de nuevo.",
+      },
+      429,
+    );
   const tipo = tipoFoto(request.headers.get("Content-Type"));
-  if (!tipo) return json({ error: "Esa foto no está en un formato que podamos recibir (JPG, PNG o WebP)." }, 415);
+  if (!tipo)
+    return json(
+      {
+        error:
+          "Esa foto no está en un formato que podamos recibir (JPG, PNG o WebP).",
+      },
+      415,
+    );
   const largo = Number(request.headers.get("Content-Length") ?? "");
-  if (!Number.isSafeInteger(largo) || largo <= 0) return json({ error: "No llegó la foto. Intenta otra vez." }, 411);
-  if (largo > LIMITES.foto) return json({ error: "La foto pesa más de 3 MB." }, 413);
-  if (!request.body) return json({ error: "No llegó la foto. Intenta otra vez." }, 400);
+  if (!Number.isSafeInteger(largo) || largo <= 0)
+    return json({ error: "No llegó la foto. Intenta otra vez." }, 411);
+  if (largo > LIMITES.foto)
+    return json({ error: "La foto pesa más de 3 MB." }, 413);
+  if (!request.body)
+    return json({ error: "No llegó la foto. Intenta otra vez." }, 400);
   const cuerpo = await leerArchivo(request, largo);
-  if (!cuerpo) return json({ error: "El tamaño de la foto no coincide. Intenta otra vez." }, 400);
+  if (!cuerpo)
+    return json(
+      { error: "El tamaño de la foto no coincide. Intenta otra vez." },
+      400,
+    );
   const id = nuevoId();
   if (!(await guardarArchivo(env, claveFoto(id), cuerpo, tipo)))
-    return json({ error: "El muro ya no recibe videos ni fotos por ahora. Puedes enviar tu texto o tu link." }, 507);
+    return json(
+      {
+        error:
+          "El muro ya no recibe videos ni fotos por ahora. Puedes enviar tu texto o tu link.",
+      },
+      507,
+    );
   return json({ fotoId: id }, 201);
 }
 
@@ -181,10 +224,17 @@ async function recibirAporte(request: Request, env: Env): Promise<Response> {
   }
   // Every photo must exist and belong to nobody yet.
   const revisadas = await Promise.all(
-    v.fotoIds.map(async (f) => Boolean(await env.MURO_R2.head(claveFoto(f))) && !(await env.MURO_R2.head(claveDueno(f)))),
+    v.fotoIds.map(
+      async (f) =>
+        Boolean(await env.MURO_R2.head(claveFoto(f))) &&
+        !(await env.MURO_R2.head(claveDueno(f))),
+    ),
   );
   if (revisadas.some((ok) => !ok))
-    return json({ error: "Las fotos no se subieron bien. Elígelas otra vez." }, 400);
+    return json(
+      { error: "Las fotos no se subieron bien. Elígelas otra vez." },
+      400,
+    );
 
   const aporte: Aporte = {
     id: v.videoId ?? nuevoId(),
@@ -194,7 +244,9 @@ async function recibirAporte(request: Request, env: Env): Promise<Response> {
     ...(video ? { video } : {}),
     fotos: v.fotoIds,
   };
-  await Promise.all(v.fotoIds.map((f) => env.MURO_R2.put(claveDueno(f), aporte.id)));
+  await Promise.all(
+    v.fotoIds.map((f) => env.MURO_R2.put(claveDueno(f), aporte.id)),
+  );
   await guardarAporte(env.MURO_R2, aporte);
   return json({ ok: true }, 201);
 }
@@ -225,7 +277,9 @@ async function moderar(request: Request, env: Env): Promise<Response> {
   }
   if (accion === "borrar-foto") {
     if (await env.MURO_R2.head(claveDueno(id)))
-      return new Response("Esa foto tiene aporte: bórrala desde el aporte.", { status: 409 });
+      return new Response("Esa foto tiene aporte: bórrala desde el aporte.", {
+        status: 409,
+      });
     await env.MURO_R2.delete(claveFoto(id));
     olvidar(env);
     return redirigir("/admin");
@@ -236,6 +290,22 @@ async function moderar(request: Request, env: Env): Promise<Response> {
     await env.MURO_R2.delete(clavesDeAporte(aporte));
     olvidar(env);
     return redirigir("/admin");
+  }
+  if (accion === "editar") {
+    const campos = Object.fromEntries(
+      ["texto", "link", "nombre", "ciudad", "primera", "veces"].map((k) => [
+        k,
+        form.get(k) ?? "",
+      ]),
+    );
+    const r = editar(aporte, campos);
+    if (!r.ok)
+      return new Response(r.error, {
+        status: 400,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    await guardarAporte(env.MURO_R2, r.aporte);
+    return redirigir(`/admin#a-${id}`);
   }
   const estados: Record<string, Estado> = {
     aprobar: "aprobado",
@@ -278,7 +348,8 @@ export async function manejar(request: Request, env: Env): Promise<Response> {
   if (m === "GET" && pathname === "/privacidad") return html(privacidadPage());
   if (m === "POST" && pathname === "/api/video")
     return recibirVideo(request, env);
-  if (m === "POST" && pathname === "/api/foto") return recibirFoto(request, env);
+  if (m === "POST" && pathname === "/api/foto")
+    return recibirFoto(request, env);
   if (m === "POST" && pathname === "/api/aporte")
     return recibirAporte(request, env);
 
@@ -307,7 +378,10 @@ export async function manejar(request: Request, env: Env): Promise<Response> {
     const fotoId = foto[1]!;
     if (!(await esAdmin(request, env.MURO_ADMIN))) {
       const dueno = await duenoDeFoto(env.MURO_R2, fotoId);
-      if (!dueno || (await obtenerAporte(env.MURO_R2, dueno))?.estado !== "aprobado")
+      if (
+        !dueno ||
+        (await obtenerAporte(env.MURO_R2, dueno))?.estado !== "aprobado"
+      )
         return new Response("No encontrado", { status: 404 });
     }
     return servirFoto(env.MURO_R2, fotoId);

@@ -103,6 +103,7 @@ textarea{min-height:9rem;resize:vertical;line-height:1.5}
 button,.boton{font:500 .98rem/1 var(--sans);border-radius:.9rem;padding:.9rem 1.15rem;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.5rem}
 button:hover,.boton:hover{border-color:var(--fg)}
 button:disabled{opacity:.5;cursor:default}
+summary.boton{list-style:none;width:max-content}summary.boton::-webkit-details-marker{display:none}.editar[open]>summary.boton{border-color:var(--fg)}
 .primario{background:var(--primario);color:var(--primariofg);border-color:var(--primario)}
 .primario:hover{border-color:var(--primario);filter:brightness(1.05)}
 .fila{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
@@ -815,6 +816,20 @@ const fecha = (iso: string) => {
   }
 };
 
+/** Corrects what the person wrote (spelling, a city's accent) without changing its state or its place on the wall. */
+function formEditar(a: Aporte): string {
+  const campo = (nombre: string, etiqueta: string, valor: string, max: number) =>
+    `<label class="campo">${etiqueta}<input type="text" name="${nombre}" value="${escapeHtml(valor)}" maxlength="${max}"></label>`;
+  return `<details class="editar"><summary class="boton">Editar</summary><form method="post" action="/admin/accion" style="margin:.8rem 0 0;gap:.8rem"><input type="hidden" name="id" value="${a.id}">
+<label class="campo">Texto<textarea name="texto" maxlength="${LIMITES.texto}">${escapeHtml(a.texto)}</textarea></label>
+${campo("nombre", "Nombre", a.nombre, LIMITES.nombre)}
+${campo("ciudad", "Ciudad", a.ciudad, LIMITES.ciudad)}
+${campo("primera", "Primer RBR", a.primera, LIMITES.primera)}
+<label class="campo campo-num">Veces que ha ido<input type="number" name="veces" min="1" max="${MAX_VECES}" value="${a.veces ?? ""}"></label>
+<label class="campo">Link<input type="url" name="link" value="${escapeHtml(a.link)}" maxlength="${LIMITES.link}"></label>
+<div class="fila"><button name="accion" value="editar" class="primario">Guardar cambios</button></div></form></details>`;
+}
+
 function botones(a: Aporte): string {
   const accion = (valor: string, texto: string, clase = "") =>
     `<button name="accion" value="${valor}"${clase ? ` class="${clase}"` : ""}>${texto}</button>`;
@@ -826,6 +841,7 @@ function botones(a: Aporte): string {
         ? accion("pendiente", "Quitar del muro")
         : accion("aprobar", "Aprobar", "primario");
   return `<form method="post" action="/admin/accion" class="fila" style="margin:0;gap:.5rem"><input type="hidden" name="id" value="${a.id}">${cambiar}</form>
+${formEditar(a)}
 <details><summary class="meta">Borrar para siempre…</summary><form method="post" action="/admin/accion" style="margin:.6rem 0 0"><input type="hidden" name="id" value="${a.id}"><button name="accion" value="borrar">Sí, borrar aporte${a.video ? " y video" : ""}${a.fotos.length ? " y fotos" : ""}</button></form></details>
 <div class="meta">Llegó ${escapeHtml(fecha(a.creado))}</div>`;
 }
