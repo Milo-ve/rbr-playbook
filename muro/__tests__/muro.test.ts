@@ -919,6 +919,43 @@ describe("link previews", () => {
     expect([...r2.store.keys()].filter((k) => !k.startsWith("control/"))).toEqual([]);
   });
 
+  it("fills in previews for aportes approved before previews existed when the wall is opened", async () => {
+    web({
+      "https://antes.mx/": pagina(`<meta property="og:title" content="Antes"><meta property="og:image" content="https://antes.mx/a.png">`),
+      "https://antes.mx/a.png": imagen,
+    });
+    const ids = ["c", "d", "e", "f"].map((c) => c.repeat(32));
+    for (const id of ids)
+      await r2.put(
+        `aportes/${id}.json`,
+        JSON.stringify({
+          id,
+          creado: new Date().toISOString(),
+          estado: "aprobado",
+          tipos: [],
+          texto: "",
+          link: "https://antes.mx/",
+          nombre: "",
+          ciudad: "",
+          primera: "",
+          veces: null,
+          fotos: [],
+        }),
+      );
+    // A few per visit: three now, the fourth on the next visit.
+    await pedir("/api/muro");
+    const conImagen = () => ids.filter((id) => r2.store.has(`vistas/${id}`)).length;
+    expect(conImagen()).toBe(3);
+    await pedir("/muro");
+    expect(conImagen()).toBe(4);
+    const muro = await (await pedir("/muro")).text();
+    for (const id of ids) expect(muro).toContain(`/p/${id}?v=`);
+    // Nothing left to do: later visits do not visit the site again.
+    pedidas.length = 0;
+    await pedir("/muro?presentar");
+    expect(pedidas).toEqual([]);
+  });
+
   it("makes the preview on approval for an aporte that arrived before previews existed", async () => {
     web({
       "https://viejo.mx/": pagina(`<meta property="og:image" content="https://viejo.mx/a.png">`),

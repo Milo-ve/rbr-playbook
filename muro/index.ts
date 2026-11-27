@@ -317,10 +317,43 @@ async function recibirAporte(
   return json({ ok: true }, 201);
 }
 
-async function aprobados(env: Env) {
+/** When this Worker instance last tried each aporte's preview, so visits do not repeat the work. */
+const intentos = new Map<string, number>();
+/** Previews started per visit; Browser Rendering's free plan runs 3 browsers at once. */
+export const VISTAS_POR_VISITA = 3;
+const REINTENTO_MS = 10 * 60_000;
+
+/**
+ * Fills in previews that are missing: aportes sent before previews existed, or whose preview was
+ * cut short. Runs after the response, a few per visit, so the wall fills itself as people open it.
+ * A link that fails gets a preview without image and is not tried again on its own.
+ */
+async function completarVistas(
+  env: Env,
+  aportes: Aporte[],
+  ctx?: Contexto,
+): Promise<void> {
+  const ahora = Date.now();
+  const faltan = aportes
+    .filter(
+      (a) =>
+        a.link &&
+        !vistaVigente(a) &&
+        ahora - (intentos.get(a.id) ?? 0) > REINTENTO_MS,
+    )
+    .slice(0, VISTAS_POR_VISITA);
+  if (!faltan.length) return;
+  for (const a of faltan) intentos.set(a.id, ahora);
+  await despues(ctx, () =>
+    Promise.all(faltan.map((a) => actualizarVista(env, a.id).catch(() => {}))),
+  );
+}
+
+async function aprobados(env: Env, ctx?: Contexto) {
   const lista = (await listarAportes(env.MURO_R2)).filter(
     (a) => a.estado === "aprobado",
   );
+  await completarVistas(env, lista, ctx);
   return { aportes: lista.map(publico), resumen: resumir(lista) };
 }
 
@@ -456,7 +489,7 @@ export async function manejar(
     return recibirAporte(request, env, ctx);
 
   if (m === "GET" && (pathname === "/muro" || pathname === "/muro/")) {
-    const { aportes } = await aprobados(env);
+    const { aportes } = await aprobados(env, ctx);
     return html(
       url.searchParams.has("presentar")
         ? presentarPage(aportes)
@@ -464,7 +497,7 @@ export async function manejar(
     );
   }
   if (m === "GET" && pathname === "/api/muro")
-    return json(await aprobados(env));
+    return json(await aprobados(env, ctx));
 
   const video = /^\/v\/([0-9a-f]{32})$/.exec(pathname);
   if (video && (m === "GET" || m === "HEAD")) {
@@ -509,6 +542,8 @@ export async function manejar(
       fotosHuerfanas(env.MURO_R2),
       estadoCupo(env, true),
     ]);
+    // Pending ones too, so the moderator sees the image before approving.
+    await completarVistas(env, aportes, ctx);
     return html(adminPage(aportes, videos, fotos, cupo));
   }
   if (m === "POST" && pathname === "/admin/login") return entrar(request, env);
