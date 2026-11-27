@@ -16,17 +16,20 @@ import {
   claveFoto,
   clavesDeAporte,
   claveVideo,
+  claveVista,
   duenoDeFoto,
   fotosHuerfanas,
   guardarAporte,
   listarAportes,
   obtenerAporte,
   servirFoto,
+  servirImagen,
   servirVideo,
   videosHuerfanos,
 } from "./almacen";
 import { estadoCupo, guardarArchivo, olvidar } from "./cupo";
 import type { Env } from "./env";
+import { capturarConNavegador, crearVista, vistaVigente } from "./vista";
 import {
   adminPage,
   formPage,
@@ -71,6 +74,63 @@ const mismoOrigen = (request: Request) => {
 };
 
 const MAX_JSON = 20_000;
+
+type Contexto = Pick<ExecutionContext, "waitUntil">;
+
+/**
+ * Work that may take seconds (visiting a link) runs after the response when the runtime allows it;
+ * without a context (tests), it runs before. Its failure never reaches the person.
+ */
+async function despues(ctx: Contexto | undefined, tarea: () => Promise<unknown>) {
+  const p = tarea().catch((error) =>
+    console.error("muro vista", error instanceof Error ? error.message : "error"),
+  );
+  if (ctx) ctx.waitUntil(p);
+  else await p;
+}
+
+/**
+ * Builds or rebuilds the preview of an aporte's link. The record is read again before writing, so a
+ * decision taken in /admin meanwhile is kept, and a link changed meanwhile is not given a stale preview.
+ */
+export async function actualizarVista(env: Env, id: string): Promise<void> {
+  const inicial = await obtenerAporte(env.MURO_R2, id);
+  if (!inicial?.link) return;
+  const link = inicial.link;
+  const navegador = env.BROWSER;
+  const r = await crearVista(link, {
+    fetch: fetch.bind(globalThis),
+    capturar: navegador
+      ? (url) => capturarConNavegador(navegador, url)
+      : undefined,
+  });
+  if ((await obtenerAporte(env.MURO_R2, id))?.link !== link) return;
+  let imagen: string | undefined;
+  if (
+    r.imagen &&
+    (await guardarArchivo(
+      env,
+      claveVista(id),
+      new Blob([new Uint8Array(r.imagen.bytes)]),
+      r.imagen.tipo,
+    ))
+  )
+    imagen = r.imagen.tipo;
+  else await env.MURO_R2.delete(claveVista(id));
+  const actual = await obtenerAporte(env.MURO_R2, id);
+  if (!actual || actual.link !== link) {
+    if (!actual) await env.MURO_R2.delete(claveVista(id));
+    return;
+  }
+  await guardarAporte(env.MURO_R2, {
+    ...actual,
+    vista: {
+      ...r.vista,
+      ...(imagen ? { imagen } : {}),
+      version: nuevoId().slice(0, 12),
+    },
+  });
+}
 
 /** Bound the actual bytes, even if a client sends a false Content-Length. */
 async function leerArchivo(
@@ -185,7 +245,11 @@ async function recibirFoto(request: Request, env: Env): Promise<Response> {
   return json({ fotoId: id }, 201);
 }
 
-async function recibirAporte(request: Request, env: Env): Promise<Response> {
+async function recibirAporte(
+  request: Request,
+  env: Env,
+  ctx?: Contexto,
+): Promise<Response> {
   if (await excedeLimite(env.MURO_KV, "aporte", ipDe(request)))
     return json(
       {
@@ -248,6 +312,8 @@ async function recibirAporte(request: Request, env: Env): Promise<Response> {
     v.fotoIds.map((f) => env.MURO_R2.put(claveDueno(f), aporte.id)),
   );
   await guardarAporte(env.MURO_R2, aporte);
+  // Made now, not on approval, so the moderator sees the image before it reaches the wall.
+  if (aporte.link) await despues(ctx, () => actualizarVista(env, aporte.id));
   return json({ ok: true }, 201);
 }
 
@@ -258,7 +324,11 @@ async function aprobados(env: Env) {
   return { aportes: lista.map(publico), resumen: resumir(lista) };
 }
 
-async function moderar(request: Request, env: Env): Promise<Response> {
+async function moderar(
+  request: Request,
+  env: Env,
+  ctx?: Contexto,
+): Promise<Response> {
   if (!mismoOrigen(request) || !(await esAdmin(request, env.MURO_ADMIN)))
     return new Response("Prohibido", { status: 403 });
   const form = await request.formData();
@@ -304,7 +374,33 @@ async function moderar(request: Request, env: Env): Promise<Response> {
         status: 400,
         headers: { "Content-Type": "text/plain; charset=utf-8" },
       });
-    await guardarAporte(env.MURO_R2, r.aporte);
+    if (r.aporte.link === aporte.link) {
+      await guardarAporte(env.MURO_R2, r.aporte);
+    } else if (!r.aporte.link) {
+      const { vista: _, ...sinVista } = r.aporte;
+      await guardarAporte(env.MURO_R2, sinVista);
+      await env.MURO_R2.delete(claveVista(id));
+      olvidar(env);
+    } else {
+      await guardarAporte(env.MURO_R2, r.aporte);
+      await despues(ctx, () => actualizarVista(env, id));
+    }
+    return redirigir(`/admin#a-${id}`);
+  }
+  if (accion === "vista") {
+    // The admin asked and waits: a retry after a site was down, or an aporte from before previews.
+    await actualizarVista(env, id);
+    return redirigir(`/admin#a-${id}`);
+  }
+  if (accion === "quitar-vista") {
+    // An image the moderator does not want projected. The title stays; approving will not bring it back.
+    const vista = vistaVigente(aporte);
+    if (vista) {
+      const { imagen: _, ...sinImagen } = vista;
+      await guardarAporte(env.MURO_R2, { ...aporte, vista: sinImagen });
+      await env.MURO_R2.delete(claveVista(id));
+      olvidar(env);
+    }
     return redirigir(`/admin#a-${id}`);
   }
   const estados: Record<string, Estado> = {
@@ -315,6 +411,8 @@ async function moderar(request: Request, env: Env): Promise<Response> {
   const estado = estados[accion];
   if (!estado) return new Response("Acción no válida", { status: 400 });
   await guardarAporte(env.MURO_R2, { ...aporte, estado });
+  if (estado === "aprobado" && aporte.link && !vistaVigente(aporte))
+    await despues(ctx, () => actualizarVista(env, id));
   return redirigir(`/admin#a-${id}`);
 }
 
@@ -338,7 +436,11 @@ async function entrar(request: Request, env: Env): Promise<Response> {
   });
 }
 
-export async function manejar(request: Request, env: Env): Promise<Response> {
+export async function manejar(
+  request: Request,
+  env: Env,
+  ctx?: Contexto,
+): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
   const m = request.method;
@@ -351,7 +453,7 @@ export async function manejar(request: Request, env: Env): Promise<Response> {
   if (m === "POST" && pathname === "/api/foto")
     return recibirFoto(request, env);
   if (m === "POST" && pathname === "/api/aporte")
-    return recibirAporte(request, env);
+    return recibirAporte(request, env, ctx);
 
   if (m === "GET" && (pathname === "/muro" || pathname === "/muro/")) {
     const { aportes } = await aprobados(env);
@@ -387,6 +489,17 @@ export async function manejar(request: Request, env: Env): Promise<Response> {
     return servirFoto(env.MURO_R2, fotoId);
   }
 
+  const vista = /^\/p\/([0-9a-f]{32})$/.exec(pathname);
+  if (vista && m === "GET") {
+    const id = vista[1]!;
+    if (!(await esAdmin(request, env.MURO_ADMIN))) {
+      const a = await obtenerAporte(env.MURO_R2, id);
+      if (a?.estado !== "aprobado" || !vistaVigente(a)?.imagen)
+        return new Response("No encontrado", { status: 404 });
+    }
+    return servirImagen(env.MURO_R2, claveVista(id));
+  }
+
   if (m === "GET" && pathname === "/admin") {
     if (!(await esAdmin(request, env.MURO_ADMIN)))
       return html(loginPage(), 401);
@@ -402,15 +515,19 @@ export async function manejar(request: Request, env: Env): Promise<Response> {
   if (m === "POST" && pathname === "/admin/salir")
     return redirigir("/admin", { "Set-Cookie": cookieSalir });
   if (m === "POST" && pathname === "/admin/accion")
-    return moderar(request, env);
+    return moderar(request, env, ctx);
 
   return html(mensajePage("No encontrado", "Esta página no existe."), 404);
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<Response> {
     try {
-      return await manejar(request, env);
+      return await manejar(request, env, ctx);
     } catch (error) {
       console.error("muro", error instanceof Error ? error.message : "error");
       const quiereJson = new URL(request.url).pathname.startsWith("/api/");

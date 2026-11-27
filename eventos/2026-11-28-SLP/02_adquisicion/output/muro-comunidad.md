@@ -26,6 +26,7 @@ El código vive en `muro/` (Worker `rbr-muro`, config `wrangler.muro.jsonc`). Lo
 - Para corregir ortografía, un nombre o una ciudad: `/admin` → «Editar». El aporte conserva su estado, su fecha, sus fotos y su video.
 - Si alguien pide que se borre su aporte: `/admin` → «Borrar para siempre» (borra el aporte, su video y sus fotos).
 - Las fotos se reducen a 1600 px en el teléfono antes de enviarse y pierden los datos de ubicación de la cámara.
+- Si el aporte trae link, el muro arma una vista previa al recibirlo: título e imagen de la página (la de compartir, la tarjeta de GitHub si es un repo o, si no hay, una captura con Browser Rendering). La imagen se guarda en R2 junto al aporte y se ve en `/admin` antes de aprobar. Si no conviene proyectarla: «Quitar imagen del link». Si el sitio estaba caído: «Volver a generar vista previa». En el proyector, un aporte sin foto ni video usa esa imagen. Sitios que bloquean bots (LinkedIn, algunos con Cloudflare) pueden quedarse solo con la dirección.
 
 ## Mensaje para el grupo de WhatsApp de la comunidad
 

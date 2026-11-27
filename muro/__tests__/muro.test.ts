@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { FakeKv } from "../../scripts/__tests__/fake-kv";
 import {
@@ -95,6 +95,13 @@ beforeEach(() => {
     MURO_KV: kv as unknown as KVNamespace,
     MURO_ADMIN: "clave-de-prueba",
   };
+  // No test reaches the network: a link's preview finds every site down unless a test says otherwise.
+  vi.stubGlobal("fetch", async () => {
+    throw new Error("sin red en los tests");
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 const pedir = (path: string, init?: RequestInit) =>
@@ -315,6 +322,7 @@ describe("the wall", () => {
       veces: null,
       video: false,
       fotos: [],
+      vista: null,
     });
     expect(card).not.toContain("<script>x");
     expect(card).toContain(escapeHtml("<script>x</script>"));
@@ -757,5 +765,180 @@ describe("storage cap", () => {
     await expect(subirFoto(kb(3))).rejects.toThrow("R2 desconectado");
     r2.put = original;
     expect((await subirFoto(kb(3))).status).toBe(507);
+  });
+});
+
+describe("link previews", () => {
+  const png = new Uint8Array([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(80).fill(7),
+  ]);
+  /** A tiny web: one page with sharing tags and its image. Records every address asked for. */
+  const pedidas: string[] = [];
+  const web = (paginas: Record<string, Response | (() => Response)>) =>
+    vi.stubGlobal("fetch", async (url: string) => {
+      pedidas.push(String(url));
+      const r = paginas[String(url)];
+      if (!r) return new Response("no", { status: 404 });
+      return typeof r === "function" ? r() : r.clone();
+    });
+  const pagina = (head: string) => () =>
+    new Response(`<html><head>${head}</head><body>hola</body></html>`, {
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  const imagen = () =>
+    new Response(new Uint8Array(png), {
+      headers: { "Content-Type": "image/png" },
+    });
+  beforeEach(() => {
+    pedidas.length = 0;
+  });
+
+  it("keeps the page's image and title with the aporte, and shows them only once approved", async () => {
+    web({
+      "https://miapp.dev/": pagina(
+        `<title>Otro</title><meta property="og:title" content="Mi App &amp; más"><meta property="og:image" content="/og.png"><meta name="description" content="Agenda para tianguis">`,
+      ),
+      "https://miapp.dev/og.png": imagen,
+    });
+    await enviar({ consentimiento: true, texto: "Mi app", link: "miapp.dev" });
+    const a = await unicoAporte();
+    expect(a.vista).toMatchObject({
+      link: "https://miapp.dev/",
+      titulo: "Mi App & más",
+      descripcion: "Agenda para tianguis",
+      sitio: "miapp.dev",
+      imagen: "image/png",
+    });
+    expect(r2.store.has(`vistas/${a.id}`)).toBe(true);
+    expect((await pedir(`/p/${a.id}`)).status).toBe(404);
+    expect(await (await pedir("/muro")).text()).not.toContain(`/p/${a.id}`);
+
+    const cookie = await cookieAdmin();
+    await moderar(cookie, a.id, "aprobar");
+    const muro = await (await pedir("/muro")).text();
+    expect(muro).toContain(`/p/${a.id}?v=${a.vista!.version}`);
+    expect(muro).toContain("Mi App &#38; más");
+    const img = await pedir(`/p/${a.id}`);
+    expect(img.status).toBe(200);
+    expect(img.headers.get("Content-Type")).toBe("image/png");
+    expect(await (await pedir("/muro?presentar")).text()).toContain(
+      `/p/${a.id}?v=`,
+    );
+  });
+
+  it("uses GitHub's card for a repository when the page gives no image", async () => {
+    web({
+      "https://opengraph.githubassets.com/rbr/milo/tianguis": imagen,
+    });
+    await enviar({
+      consentimiento: true,
+      link: "https://github.com/milo/tianguis",
+    });
+    const a = await unicoAporte();
+    expect(a.vista).toMatchObject({ titulo: "milo/tianguis", imagen: "image/png" });
+  });
+
+  it("keeps a title-only preview when the site offers no image, and the wall still shows the address", async () => {
+    web({ "https://sinimagen.mx/": pagina(`<title>Sin imagen</title>`) });
+    await enviar({ consentimiento: true, link: "https://sinimagen.mx" });
+    const a = await unicoAporte();
+    expect(a.vista).toMatchObject({ titulo: "Sin imagen" });
+    expect(a.vista!.imagen).toBeUndefined();
+    expect(r2.store.has(`vistas/${a.id}`)).toBe(false);
+    const cookie = await cookieAdmin();
+    await moderar(cookie, a.id, "aprobar");
+    const muro = await (await pedir("/muro")).text();
+    expect(muro).toContain("Sin imagen");
+    expect(muro).toContain("sinimagen.mx ↗");
+  });
+
+  it("a site that is down never stops the aporte from arriving", async () => {
+    const r = await enviar({ consentimiento: true, link: "https://caido.mx" });
+    expect(r.status).toBe(201);
+    const a = await unicoAporte();
+    expect(a.link).toBe("https://caido.mx/");
+    expect(a.vista?.imagen).toBeUndefined();
+  });
+
+  it("refuses an image that is not one of the four photo types, whatever the server says", async () => {
+    web({
+      "https://svg.mx/": pagina(`<meta property="og:image" content="https://svg.mx/x.svg">`),
+      "https://svg.mx/x.svg": () =>
+        new Response('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'.padEnd(200), {
+          headers: { "Content-Type": "image/png" },
+        }),
+    });
+    await enviar({ consentimiento: true, link: "https://svg.mx" });
+    const a = await unicoAporte();
+    expect(a.vista?.imagen).toBeUndefined();
+    expect(r2.store.has(`vistas/${a.id}`)).toBe(false);
+  });
+
+  it("makes a new preview when the admin changes the link, and drops it when the link is removed", async () => {
+    web({
+      "https://uno.mx/": pagina(`<meta property="og:title" content="Uno"><meta property="og:image" content="https://uno.mx/a.png">`),
+      "https://uno.mx/a.png": imagen,
+      "https://dos.mx/": pagina(`<meta property="og:title" content="Dos">`),
+    });
+    await enviar({ consentimiento: true, texto: "x", link: "https://uno.mx" });
+    const a = await unicoAporte();
+    const cookie = await cookieAdmin();
+    const editarLink = (link: string) =>
+      pedir("/admin/accion", {
+        method: "POST",
+        headers: { Cookie: cookie, Origin: BASE },
+        body: new URLSearchParams({ id: a.id, accion: "editar", texto: "x", link }),
+      });
+    await editarLink("https://dos.mx");
+    let b = await unicoAporte();
+    expect(b.vista).toMatchObject({ link: "https://dos.mx/", titulo: "Dos" });
+    expect(r2.store.has(`vistas/${a.id}`)).toBe(false);
+    await editarLink("");
+    b = await unicoAporte();
+    expect(b.vista).toBeUndefined();
+  });
+
+  it("lets the admin take an image off without it coming back on approval, and deletes it with the aporte", async () => {
+    web({
+      "https://uno.mx/": pagina(`<meta property="og:image" content="https://uno.mx/a.png">`),
+      "https://uno.mx/a.png": imagen,
+    });
+    await enviar({ consentimiento: true, link: "https://uno.mx" });
+    const a = await unicoAporte();
+    const cookie = await cookieAdmin();
+    await moderar(cookie, a.id, "quitar-vista");
+    expect(r2.store.has(`vistas/${a.id}`)).toBe(false);
+    pedidas.length = 0;
+    await moderar(cookie, a.id, "aprobar");
+    expect(pedidas).toEqual([]);
+    expect((await unicoAporte()).vista?.imagen).toBeUndefined();
+
+    await moderar(cookie, a.id, "vista");
+    expect(r2.store.has(`vistas/${a.id}`)).toBe(true);
+    await moderar(cookie, a.id, "borrar");
+    expect([...r2.store.keys()].filter((k) => !k.startsWith("control/"))).toEqual([]);
+  });
+
+  it("makes the preview on approval for an aporte that arrived before previews existed", async () => {
+    web({
+      "https://viejo.mx/": pagina(`<meta property="og:image" content="https://viejo.mx/a.png">`),
+      "https://viejo.mx/a.png": imagen,
+    });
+    const viejo: Aporte = {
+      id: "b".repeat(32),
+      creado: new Date().toISOString(),
+      estado: "pendiente",
+      tipos: [],
+      texto: "",
+      link: "https://viejo.mx/",
+      nombre: "",
+      ciudad: "",
+      primera: "",
+      veces: null,
+      fotos: [],
+    };
+    await r2.put(`aportes/${viejo.id}.json`, JSON.stringify(viejo));
+    await moderar(await cookieAdmin(), viejo.id, "aprobar");
+    expect((await pedir(`/p/${viejo.id}`)).status).toBe(200);
   });
 });

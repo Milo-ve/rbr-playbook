@@ -1,3 +1,5 @@
+import type { Vista } from "./vista";
+
 /**
  * What one person shares on the community wall, and the rules for accepting it.
  * Every field about the person is optional; nothing asks for a phone or an e-mail.
@@ -74,12 +76,14 @@ export interface Aporte {
   video?: string;
   /** Ids of the photos stored at `fotos/<id>`, in the order the person chose them. */
   fotos: string[];
+  /** Preview of `link` (title and image at `vistas/<id>`), made by the Worker, not by the person. */
+  vista?: Vista;
 }
 
 /** The part of an Aporte that came from the person, before it gets an id and a state. */
 export type Campos = Omit<
   Aporte,
-  "id" | "creado" | "estado" | "video" | "fotos"
+  "id" | "creado" | "estado" | "video" | "fotos" | "vista"
 >;
 
 export const ID = /^[0-9a-f]{32}$/;
@@ -262,10 +266,32 @@ export function leerAporte(texto: string | null): Aporte | null {
             .filter((f): f is string => typeof f === "string" && ID.test(f))
             .slice(0, MAX_FOTOS)
         : [],
+      ...leerVista(a.vista),
     };
   } catch {
     return null;
   }
+}
+
+/** A stored preview is kept only whole: every field a string, the image one of the four photo types. */
+function leerVista(v: unknown): { vista?: Vista } {
+  if (!v || typeof v !== "object") return {};
+  const x = v as Record<string, unknown>;
+  const textos = ["link", "titulo", "descripcion", "sitio", "version"] as const;
+  if (!textos.every((k) => typeof x[k] === "string")) return {};
+  if (!String(x.link).startsWith("https://") || !/^[0-9a-f]{8,32}$/.test(String(x.version)))
+    return {};
+  const imagen = typeof x.imagen === "string" ? tipoFoto(x.imagen) : null;
+  return {
+    vista: {
+      link: String(x.link),
+      titulo: String(x.titulo),
+      descripcion: String(x.descripcion),
+      sitio: String(x.sitio),
+      version: String(x.version),
+      ...(imagen ? { imagen } : {}),
+    },
+  };
 }
 
 const clave = (s: string) =>

@@ -6,6 +6,7 @@ import {
   type Aporte,
 } from "./aporte";
 import { formatoGB, type EstadoCupo } from "./cupo";
+import { vistaVigente } from "./vista";
 
 export const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -147,6 +148,13 @@ progress{width:100%;height:.4rem;accent-color:var(--chipon)}
 .tags{display:flex;flex-wrap:wrap;gap:.2rem .9rem}
 .tag{font-size:.78rem;color:var(--tarjetaac)}
 .link{word-break:break-all;font-size:.92rem}
+.vista{display:grid;border-radius:.9rem;overflow:hidden;text-decoration:none;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);transition:border-color .15s}
+.vista:hover{border-color:rgba(255,255,255,.4)}
+.vista img{width:100%;aspect-ratio:1200/630;object-fit:cover;display:block;background:#000}
+.vista-texto{display:grid;gap:.25rem;padding:.75rem .95rem .85rem;min-width:0}
+.vista-texto b{font-weight:500;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vista-texto .desc{font-size:.85rem;line-height:1.4;color:var(--tarjetamut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vista-texto .link{color:var(--tarjetaac);font-size:.82rem}
 .cupo{margin-top:1.4rem;padding:1.1rem 1.3rem;border-radius:1.4rem;background:var(--campo);color:var(--campofg);display:grid;gap:.6rem;max-width:40rem}
 .cupo p{margin:0;font-size:.92rem}
 .cupo.aviso{background:var(--bloque);color:var(--bloquemut)}.cupo.aviso b{color:var(--bloquefg)}
@@ -549,6 +557,8 @@ export interface AportePublico {
   veces: number | null;
   video: boolean;
   fotos: string[];
+  /** Preview of the link; `imagen` is a path on this site, never the shared site's address. */
+  vista: { titulo: string; descripcion: string; sitio: string; imagen: string | null } | null;
 }
 
 export const publico = (a: Aporte): AportePublico => ({
@@ -562,6 +572,15 @@ export const publico = (a: Aporte): AportePublico => ({
   veces: a.veces,
   video: Boolean(a.video),
   fotos: a.fotos,
+  vista: ((v) =>
+    v
+      ? {
+          titulo: v.titulo,
+          descripcion: v.descripcion,
+          sitio: v.sitio,
+          imagen: v.imagen ? `/p/${a.id}?v=${v.version}` : null,
+        }
+      : null)(vistaVigente(a)),
 });
 
 const vecesTexto = (v: number | null) =>
@@ -578,6 +597,16 @@ function linkVisible(link: string): string {
   }
 }
 
+/** The link as a card: the page's image, its title and the address. Plain address when there is no preview. */
+function linkHtml(a: AportePublico): string {
+  if (!a.link) return "";
+  const atributos = `href="${escapeHtml(a.link)}" target="_blank" rel="noopener noreferrer nofollow"`;
+  const v = a.vista;
+  if (!v || (!v.imagen && !v.titulo))
+    return `<a class="link" ${atributos}>${escapeHtml(linkVisible(a.link))} ↗</a>`;
+  return `<a class="vista" ${atributos}>${v.imagen ? `<img src="${escapeHtml(v.imagen)}" alt="Vista previa de ${escapeHtml(v.titulo || v.sitio)}" loading="lazy">` : ""}<span class="vista-texto">${v.titulo ? `<b>${escapeHtml(v.titulo)}</b>` : ""}${v.descripcion ? `<span class="desc">${escapeHtml(v.descripcion)}</span>` : ""}<span class="link">${escapeHtml(linkVisible(a.link))} ↗</span></span></a>`;
+}
+
 export function tarjeta(a: AportePublico, extra = ""): string {
   const quien = a.nombre || "Anónimo";
   const meta = [
@@ -591,7 +620,7 @@ ${a.tipos.length ? `<div class="tags">${a.tipos.map((t) => `<span class="tag">${
 ${a.video ? `<video src="/v/${a.id}" controls playsinline preload="metadata"></video>` : ""}
 ${a.fotos.length ? `<div class="galeria n${a.fotos.length}">${a.fotos.map((f, k) => `<a href="/f/${f}" target="_blank" rel="noopener"><img src="/f/${f}" alt="Foto ${k + 1} de ${escapeHtml(quien)}" loading="lazy"></a>`).join("")}</div>` : ""}
 ${a.texto ? `<p class="texto">${escapeHtml(a.texto)}</p>` : ""}
-${a.link ? `<a class="link" href="${escapeHtml(a.link)}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(linkVisible(a.link))} ↗</a>` : ""}
+${linkHtml(a)}
 <div><div class="quien">${escapeHtml(quien)}${a.ciudad ? ` <span class="meta">· ${escapeHtml(a.ciudad)}</span>` : ""}</div>${meta ? `<div class="meta">${escapeHtml(meta)}</div>` : ""}</div>
 ${extra}
 </article>`;
@@ -674,6 +703,9 @@ const PRESENTAR_STYLE = `html,body{height:100%;overflow:hidden}
 .quienp{margin-top:1.6rem;font:500 clamp(1.1rem,1.7vw,1.5rem)/1.3 var(--sans);color:var(--acento)}
 .quienp span{display:block;font-weight:400;color:var(--fg);font-size:.8em;margin-top:.3rem}
 .linkp{display:inline-block;margin-top:1.1rem;font-size:clamp(1rem,1.3vw,1.2rem);color:var(--fg);word-break:break-all}
+.linkp b{display:block;font:400 clamp(1.4rem,2.2vw,2.2rem)/1.1 var(--display);letter-spacing:-.01em;color:var(--fuerte);margin-bottom:.35rem;word-break:normal}
+.vistap{width:100%;height:auto;max-height:70vh;object-fit:contain;border-radius:1.6rem;display:block;background:var(--video);min-height:0}
+@media(max-aspect-ratio:1/1){.vistap{max-height:36vh}}
 .tagsp{display:flex;gap:.3rem 1.1rem;flex-wrap:wrap;margin-bottom:1.3rem}
 .tagsp .tag{font-size:clamp(.85rem,1vw,1rem);color:var(--acentosuave)}
 .portada h1{font-size:clamp(3.4rem,min(9vw,15vh),9rem);margin:0;max-width:12ch}
@@ -736,10 +768,11 @@ function tamano(t){const n=[...t].length;return n<80?"clamp(2.4rem,5.6vw,5.6rem)
 function veces(v){return v?(v===1?"ha ido 1 vez":"ha ido "+v+" veces"):""}
 function corto(t){const c=[...t];return c.length>170?c.slice(0,168).join("").trimEnd()+"…":t}
 function ejemplos(){
-  const con=lista().filter(a=>a.texto).map((a,k)=>({a,k})).sort((x,y)=>((y.a.fotos.length?1:0)-(x.a.fotos.length?1:0))||x.k-y.k).slice(0,3).map(x=>x.a);
+  const img=a=>a.fotos.length?"/f/"+a.fotos[0]:(a.vista&&a.vista.imagen)||"";
+  const con=lista().filter(a=>a.texto).map((a,k)=>({a,k})).sort((x,y)=>((img(y.a)?1:0)-(img(x.a)?1:0))||x.k-y.k).slice(0,3).map(x=>x.a);
   if(!con.length)return "";
   return '<div class="slide ejemplos"><div><h1>Algunos ejemplos.</h1><div class="lista">'+con.map(a=>{const quien=a.nombre||"Anónimo";
-    return '<article class="tarjeta">'+(a.fotos.length?'<img src="/f/'+esc(a.fotos[0])+'" alt="Foto de '+esc(quien)+'">':'')+'<p class="texto">'+esc(corto(a.texto))+'</p><div class="quien">'+esc(quien)+(a.ciudad?' <span class="meta">· '+esc(a.ciudad)+'</span>':'')+'</div></article>'}).join("")+'</div></div></div>';
+    return '<article class="tarjeta">'+(img(a)?'<img src="'+esc(img(a))+'" alt="Imagen de '+esc(quien)+'">':'')+'<p class="texto">'+esc(corto(a.texto))+'</p><div class="quien">'+esc(quien)+(a.ciudad?' <span class="meta">· '+esc(a.ciudad)+'</span>':'')+'</div></article>'}).join("")+'</div></div></div>';
 }
 function escenas(){const e=window.__INTRO__.slice();const ej=ejemplos();if(ej)e.push(ej);intro=e}
 function diapo(a){
@@ -747,10 +780,13 @@ function diapo(a){
   const meta=[a.ciudad,a.primera?"Primer RBR: "+a.primera:"",veces(a.veces)].filter(Boolean).join(" · ");
   let host="";try{const u=new URL(a.link);host=(u.hostname.replace(/^www\\./,"")+(u.pathname==="/"?"":u.pathname)).slice(0,60)}catch(e){}
   const texto=a.texto?'<p class="cita" style="--t:'+tamano(a.texto)+'">'+esc(a.texto)+'</p>':'';
-  const lado='<div style="min-width:0">'+(a.tipos.length?'<div class="tagsp">'+a.tipos.map(t=>'<span class="tag">'+esc(t)+'</span>').join("")+'</div>':'')+texto+(a.link?'<a class="linkp" href="'+esc(a.link)+'" target="_blank" rel="noopener noreferrer">'+esc(host)+' ↗</a>':'')+'<div class="quienp">'+esc(quien)+(meta?'<span>'+esc(meta)+'</span>':'')+'</div></div>';
+  const lado='<div style="min-width:0">'+(a.tipos.length?'<div class="tagsp">'+a.tipos.map(t=>'<span class="tag">'+esc(t)+'</span>').join("")+'</div>':'')+texto+(a.link?'<a class="linkp" href="'+esc(a.link)+'" target="_blank" rel="noopener noreferrer">'+(a.vista&&a.vista.titulo?'<b>'+esc(a.vista.titulo)+'</b>':'')+esc(host)+' ↗</a>':'')+'<div class="quienp">'+esc(quien)+(meta?'<span>'+esc(meta)+'</span>':'')+'</div></div>';
   const fotosp=a.fotos&&a.fotos.length?'<div class="galeriap n'+a.fotos.length+'">'+a.fotos.map((f,k)=>'<img src="/f/'+esc(f)+'" alt="Foto '+(k+1)+' de '+esc(quien)+'">').join("")+'</div>':'';
   if(a.video)return '<div class="slide con-video"><video id="vid" src="/v/'+esc(a.id)+'" playsinline controls preload="auto"></video>'+lado+'</div>';
-  return fotosp?'<div class="slide con-video">'+fotosp+lado+'</div>':'<div class="slide">'+lado+'</div>';
+  if(fotosp)return '<div class="slide con-video">'+fotosp+lado+'</div>';
+  /* A link with nothing else to show: its page takes the place of the photo. */
+  if(a.vista&&a.vista.imagen)return '<div class="slide con-video"><img class="vistap" src="'+esc(a.vista.imagen)+'" alt="Vista previa de '+esc(a.vista.titulo||host)+'">'+lado+'</div>';
+  return '<div class="slide">'+lado+'</div>';
 }
 function programar(){
   clearTimeout(timer); if(pausado)return;
@@ -830,6 +866,19 @@ ${campo("primera", "Primer RBR", a.primera, LIMITES.primera)}
 <div class="fila"><button name="accion" value="editar" class="primario">Guardar cambios</button></div></form></details>`;
 }
 
+/** Retry a preview, or take away an image that should not be projected. */
+function botonesVista(a: Aporte): string {
+  const v = vistaVigente(a);
+  const boton = (valor: string, texto: string) =>
+    `<button name="accion" value="${valor}">${texto}</button>`;
+  const nota = !v
+    ? "Sin vista previa del link todavía."
+    : v.imagen
+      ? ""
+      : "El link no tiene imagen de vista previa.";
+  return `<form method="post" action="/admin/accion" class="fila" style="margin:0;gap:.5rem"><input type="hidden" name="id" value="${a.id}">${boton("vista", v ? "Volver a generar vista previa" : "Generar vista previa")}${v?.imagen ? boton("quitar-vista", "Quitar imagen del link") : ""}</form>${nota ? `<div class="meta">${nota}</div>` : ""}`;
+}
+
 function botones(a: Aporte): string {
   const accion = (valor: string, texto: string, clase = "") =>
     `<button name="accion" value="${valor}"${clase ? ` class="${clase}"` : ""}>${texto}</button>`;
@@ -842,6 +891,7 @@ function botones(a: Aporte): string {
         : accion("aprobar", "Aprobar", "primario");
   return `<form method="post" action="/admin/accion" class="fila" style="margin:0;gap:.5rem"><input type="hidden" name="id" value="${a.id}">${cambiar}</form>
 ${formEditar(a)}
+${a.link ? botonesVista(a) : ""}
 <details><summary class="meta">Borrar para siempre…</summary><form method="post" action="/admin/accion" style="margin:.6rem 0 0"><input type="hidden" name="id" value="${a.id}"><button name="accion" value="borrar">Sí, borrar aporte${a.video ? " y video" : ""}${a.fotos.length ? " y fotos" : ""}</button></form></details>
 <div class="meta">Llegó ${escapeHtml(fecha(a.creado))}</div>`;
 }
@@ -918,6 +968,7 @@ export function privacidadPage(): string {
     `<main class="wrap">${MARCA}<h1>Qué guardamos</h1>
 <div class="lead" style="display:grid;gap:1rem">
 <p>Guardamos solo lo que tú escribes o subes en el formulario: tu texto, tu link, tu video, tus fotos y, si los pones, tu nombre o apodo, tu ciudad, tu primer RBR y cuántas veces has ido. No pedimos teléfono ni correo, y no guardamos tu dirección IP: solo una huella cifrada que se borra sola en una hora y sirve para frenar abusos.</p>
+<p>Si dejas un link, el muro visita esa página una vez para guardar su título y una imagen de vista previa: la que la página ofrece para compartirse o, si no tiene, una captura de cómo se ve. Esa imagen se guarda junto a tu aporte y se borra con él.</p>
 <p>Las fotos que eliges en el formulario se reducen en tu teléfono antes de enviarse, y en ese paso pierden los datos de ubicación que guarda la cámara.</p>
 <p>Nada aparece en el muro hasta que el equipo de RBR lo revisa y lo aprueba. Lo aprobado lo puede ver cualquiera con el link del muro y se puede mostrar en eventos de Release Before Ready.</p>
 <p>Si quieres que quitemos o cambiemos tu aporte, escríbele a la persona que te compartió el link y lo borramos.</p>

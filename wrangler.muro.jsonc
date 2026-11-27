@@ -5,6 +5,8 @@
   "name": "rbr-muro",
   "main": "muro/index.ts",
   "compatibility_date": "2026-10-01",
+  // @cloudflare/puppeteer (link screenshots) needs Node's APIs.
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   // Public share cover only. Source image, prompt and evidence stay outside this directory.
   "assets": {
@@ -13,5 +15,8 @@
   // Aportes and videos. Create once with `npx wrangler r2 bucket create rbr-muro`.
   "r2_buckets": [{ "binding": "MURO_R2", "bucket_name": "rbr-muro" }],
   // Rate-limit counters only. Create with `npx wrangler kv namespace create MURO_KV` and paste the id.
+  // Browser Rendering: screenshot of a shared link when the page has no image of its own (free plan:
+  // a few minutes a day, plenty for a wall). Without it, those links show title and address only.
+  "browser": { "binding": "BROWSER" },
   "kv_namespaces": [{ "binding": "MURO_KV", "id": "f0763908e3cc43bdb3ad0c7dbda76e7c" }],
 }

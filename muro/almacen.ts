@@ -9,6 +9,8 @@ export const claveAporte = (id: string) => `aportes/${id}.json`;
 export const claveVideo = (id: string) => `videos/${id}`;
 export const claveFoto = (id: string) => `fotos/${id}`;
 export const claveDueno = (fotoId: string) => `duenos/${fotoId}`;
+/** The link preview image of one aporte, under the aporte's id. */
+export const claveVista = (id: string) => `vistas/${id}`;
 
 /** The aporte a photo belongs to, or null when nobody has claimed it yet. */
 export async function duenoDeFoto(r2: R2Bucket, fotoId: string): Promise<string | null> {
@@ -20,6 +22,7 @@ export async function duenoDeFoto(r2: R2Bucket, fotoId: string): Promise<string 
 export const clavesDeAporte = (a: Aporte) => [
   claveAporte(a.id),
   claveVideo(a.id),
+  claveVista(a.id),
   ...a.fotos.flatMap((f) => [claveFoto(f), claveDueno(f)]),
 ];
 
@@ -100,8 +103,12 @@ export async function fotosHuerfanas(r2: R2Bucket): Promise<string[]> {
 }
 
 /** Serves a stored photo. Only the four image types tipoFoto accepts ever get here. */
-export async function servirFoto(r2: R2Bucket, id: string): Promise<Response> {
-  const obj = await r2.get(claveFoto(id));
+export const servirFoto = (r2: R2Bucket, id: string) =>
+  servirImagen(r2, claveFoto(id));
+
+/** Serves a stored image: a photo, or a link preview (also only the four types, checked by its bytes). */
+export async function servirImagen(r2: R2Bucket, clave: string): Promise<Response> {
+  const obj = await r2.get(clave);
   if (!obj || !("body" in obj)) return new Response("No encontrado", { status: 404 });
   return new Response(obj.body, {
     headers: {
