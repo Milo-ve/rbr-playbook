@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker && tsc --noEmit -p muro",
     "test": "vitest run",
     "check": "tsx scripts/check.ts",
     "stamp": "tsx scripts/stamp-event.ts",
@@ -22,7 +22,9 @@
     "mcp:e2e": "tsx scripts/e2e-acceso.ts",
     "mcp:local": "npm run mcp:worker && wrangler dev --config wrangler.mcp.jsonc",
     "mcp:desplegar": "npm run check && npm run mcp:worker && wrangler deploy --config wrangler.mcp.jsonc",
-    "build:site": "npm run check && npm run site"
+    "build:site": "npm run check && npm run site",
+    "muro:local": "wrangler dev --config wrangler.muro.jsonc",
+    "muro:desplegar": "npm run typecheck && vitest run muro && wrangler deploy --config wrangler.muro.jsonc"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261026.1",

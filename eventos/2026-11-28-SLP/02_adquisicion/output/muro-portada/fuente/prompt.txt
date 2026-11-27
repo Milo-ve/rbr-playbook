@@ -1,0 +1,11 @@
+Use case: ads-marketing.
+Create ONE finished, striking editorial graphic to be the social link-preview cover of RBR Muro, a wall where people share what they built, learned, and whom they met at Release Before Ready. It is a real image asset for WhatsApp link sharing, not a screenshot, not a phone mockup. Landscape EXACT 1.90476:1 aspect ratio, ideally 2400 by 1260 pixels.
+Art direction: established RBR visual identity, flat charcoal #333333, vivid acid lime #CEE800, pale gray #E5E5E5. Sophisticated underground creative/builders gathering, bold editorial typographic poster, carefully balanced asymmetry, crisp vector-like precision. No gradients, no 3D, no glow, no photographic people.
+Layout: charcoal full-bleed background with generous clean margins. The main message is dominant in the left two-thirds, white upright high-contrast light editorial serif (similar to Editorial New, tall elegant letters), large enough to read when the image is displayed only 350px wide. Render the question on two lines, with "RBR?" on the second line in acid lime. Small top-left sans serif label RBR MURO. Thin horizontal rule. In the right third create one clever flat graphic: three overlapping abstract conversation cards with squared or subtly rounded corners and bold oversized typographic R B R fragments, suggesting exchanged ideas and a collective wall, acid lime and light gray on charcoal. Keep the graphic secondary and never cover the headline. Bottom-left a solid lime rectangular editorial call-to-action, charcoal modern rounded sans typography, with generous padding. Beneath the headline and above the call to action one concise supporting line (can wrap in 2 lines) in pale gray sans serif, smaller than the headline but very legible.
+Exact text, Spanish, faithfully preserve accents and punctuation:
+top label: "RBR MURO"
+main headline: "¿Qué te dejó" then "RBR?"
+supporting copy: "Lo que construiste, aprendiste y compartiste."
+CTA: "Comparte tu experiencia"
+Small upper-right brand line: "RELEASE BEFORE READY"
+Only the exact listed text, no other words. No dates, no city, no URLs, no QR, no word comunidad, no fake testimonials, no extra logos, no watermark, no device frames. Keep all text at least 64px from the edge at final 1200x630. Finished polished flat artwork, no paper folds, no perspective.

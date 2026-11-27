@@ -1,0 +1,17 @@
+{
+  // Community wall for RBR: a public form (idea, short video, link), a moderation queue and a wall
+  // to project. Separate from rbr-mcp on purpose. Deploy with `npm run muro:desplegar`.
+  // Secret, set with `wrangler secret put MURO_ADMIN --config wrangler.muro.jsonc`: the /admin password.
+  "name": "rbr-muro",
+  "main": "muro/index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  // Public share cover only. Source image, prompt and evidence stay outside this directory.
+  "assets": {
+    "directory": "eventos/2026-11-28-SLP/02_adquisicion/output/muro-portada/public"
+  },
+  // Aportes and videos. Create once with `npx wrangler r2 bucket create rbr-muro`.
+  "r2_buckets": [{ "binding": "MURO_R2", "bucket_name": "rbr-muro" }],
+  // Rate-limit counters only. Create with `npx wrangler kv namespace create MURO_KV` and paste the id.
+  "kv_namespaces": [{ "binding": "MURO_KV", "id": "f0763908e3cc43bdb3ad0c7dbda76e7c" }],
+}
